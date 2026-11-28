@@ -1,25 +1,818 @@
 
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Candidate Dashboard | ExamGuard</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;font-family:Inter,Segoe UI,Arial,sans-serif}.top{background:#101b34;color:white;padding:18px max(5vw,24px);display:flex;justify-content:space-between;align-items:center}.brand{font-size:22px;font-weight:800}.brand span{color:#66d4c2}.top button,.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}.top button{background:#263653;color:white}.wrap{max-width:1050px;margin:30px auto;padding:0 22px}.muted{color:#69758b}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}.card{background:white;border:1px solid #e5eaf2;border-radius:17px;padding:22px;box-shadow:0 8px 24px #1720330a;margin-bottom:18px}h1{margin:0 0 7px}h2{font-size:18px;margin:0 0 14px}.status{display:inline-block;padding:7px 12px;border-radius:30px;background:#eaf8f4;color:#087c67;font-size:13px;font-weight:700}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.btn{background:#17365f;color:white}.btn.secondary{background:#eaf0f8;color:#203a5f}.btn.danger{background:#a83248;color:white}.btn:disabled{opacity:.45;cursor:not-allowed}.info{font-size:14px;line-height:1.7;color:#566176}.notice{margin-top:12px;color:#a13b35;font-size:14px;min-height:20px}.exam-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.timer{font-size:20px;font-weight:800;color:#a83248}.question{border:1px solid #e5eaf2;border-radius:13px;padding:17px;margin:14px 0}.question h3{font-size:16px;margin:0 0 12px}.option{display:block;padding:9px 11px;margin:7px 0;border:1px solid #e8edf4;border-radius:9px;cursor:pointer}.option:hover{background:#f5f8fc}.option input{margin-right:9px}.event{padding:10px 0;border-bottom:1px solid #edf0f5;font-size:14px}.hidden{display:none!important}.result{background:#eaf8f4;border-radius:12px;padding:15px;margin-top:12px;color:#075f50;font-weight:700}@media(max-width:720px){.grid{grid-template-columns:1fr}.top{padding:15px 20px}}
-</style></head><body>
-<header class="top"><div class="brand">Exam<span>Guard</span></div><button id="logoutBtn">Log out</button></header><main class="wrap">
-<section style="margin-bottom:20px"><h1 id="greeting">Candidate Dashboard</h1><p class="muted">Your examination workspace.</p></section>
-<div class="grid"><section class="card"><h2>Examination session</h2><span class="status" id="sessionStatus">NOT STARTED</span><p class="info">Start the demo examination when ready. You can pause and resume before submitting.</p><div class="actions"><button class="btn" id="startBtn">Start exam</button><button class="btn secondary" id="pauseBtn" disabled>Pause</button><button class="btn secondary" id="resumeBtn" disabled>Resume</button><button class="btn danger" id="submitBtn" disabled>Submit exam</button></div><p class="notice" id="notice" role="status"></p><div id="result" class="result hidden"></div></section>
-<section class="card"><h2>Candidate profile</h2><p class="info" id="profileInfo">Loading profile...</p><p class="info">Registration photo is a one-time reference. Continuous face-presence monitoring is planned for a later milestone.</p></section></div>
-<section class="card"><div class="exam-head"><div><h2 id="examTitle">Available examination</h2><p class="muted" id="examMeta">Loading sample examination...</p></div><div class="timer" id="timer">15:00</div></div><p class="info" id="examIntro">Click Start exam above to begin. Answers are saved as you select them.</p><div id="questions" class="hidden"></div></section>
-<section class="card"><h2>Recent sessions</h2><div id="sessionList" class="info">Loading sessions...</div></section></main>
-<script>
-const API='http://127.0.0.1:8000',token=localStorage.getItem('examguard_access_token');let currentSession=null,exam=null,remaining=900,timerHandle=null,sessionStatus='not_started';const $=id=>document.getElementById(id);const headers={'Authorization':`Bearer ${token}`,'Content-Type':'application/json'};
-function message(t){$('notice').textContent=t}async function api(path,method='GET',body=null){const opts={method,headers};if(body!==null)opts.body=JSON.stringify(body);const r=await fetch(API+path,opts);let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.detail||'Request failed');return d}
-function updateButtons(){$('sessionStatus').textContent=sessionStatus.replace('_',' ').toUpperCase();$('startBtn').disabled=['in_progress','paused','submitted'].includes(sessionStatus);$('pauseBtn').disabled=sessionStatus!=='in_progress';$('resumeBtn').disabled=sessionStatus!=='paused';$('submitBtn').disabled=!['in_progress','paused'].includes(sessionStatus);$('questions').classList.toggle('hidden',!['in_progress','paused'].includes(sessionStatus));$('examIntro').classList.toggle('hidden',['in_progress','paused'].includes(sessionStatus));document.querySelectorAll('#questions input').forEach(i=>i.disabled=sessionStatus!=='in_progress')}
-function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}function startTimer(){clearInterval(timerHandle);$('timer').textContent=fmt(remaining);timerHandle=setInterval(async()=>{if(sessionStatus!=='in_progress')return;remaining=Math.max(0,remaining-1);$('timer').textContent=fmt(remaining);if(!remaining){clearInterval(timerHandle);message('Time is up. Submitting...');await submitExam(true)}},1000)}
-function renderQuestions(){$('questions').innerHTML=exam.questions.map(q=>`<article class="question"><h3>Q${q.number}. ${q.question}</h3>${Object.entries(q.options).map(([k,v])=>`<label class="option"><input type="radio" name="q${q.number}" value="${k}"> <b>${k}.</b> ${v}</label>`).join('')}</article>`).join('');$('questions').querySelectorAll('input').forEach(i=>i.addEventListener('change',async e=>{const n=Number(e.target.name.slice(1));try{await api(`/exams/sessions/${currentSession}/answers`,'POST',{question_number:n,selected_option:e.target.value});message(`Answer for question ${n} saved.`)}catch(err){message(err.message);e.target.checked=false}}))}
-async function refreshSessions(){const a=await api('/sessions/mine');$('sessionList').innerHTML=a.length?a.map(s=>`<div class="event">Session #${s.id} — <b>${s.status.toUpperCase()}</b>${s.started_at?' · Started '+new Date(s.started_at).toLocaleString():''}</div>`).join(''):'No sessions yet.'}
-async function load(){if(!token){location.href='login.html';return}try{const me=await api('/auth/me');$('greeting').textContent=`Welcome, ${me.full_name}`;$('profileInfo').innerHTML=`<b>Name:</b> ${me.full_name}<br><b>Email:</b> ${me.email}<br><b>Role:</b> ${me.role}`;exam=await api('/exams/demo');$('examTitle').textContent=exam.title;$('examMeta').textContent=`${exam.total_questions} questions · ${exam.total_marks} marks · ${exam.duration_minutes} minutes`;$('examIntro').textContent=exam.description+'. Click Start exam to begin.';renderQuestions();const sessions=await api('/sessions/mine');$('sessionList').innerHTML=sessions.length?sessions.map(s=>`<div class="event">Session #${s.id} — <b>${s.status.toUpperCase()}</b>${s.started_at?' · Started '+new Date(s.started_at).toLocaleString():''}</div>`).join(''):'No sessions yet.';const active=sessions.find(s=>['in_progress','paused'].includes(s.status));if(active){currentSession=active.id;sessionStatus=active.status;updateButtons();if(sessionStatus==='in_progress')startTimer()}else{sessionStatus=sessions[0]?.status==='submitted'?'submitted':'not_started';updateButtons()}}catch(e){message(e.message)}}
-$('startBtn').onclick=async()=>{try{const d=await api('/sessions/start','POST');currentSession=d.id;sessionStatus=d.status;remaining=exam.duration_minutes*60;updateButtons();startTimer();message(`Session #${d.id} started. Good luck!`);await refreshSessions()}catch(e){message(e.message)}};
-$('pauseBtn').onclick=async()=>{try{const d=await api(`/sessions/${currentSession}/pause`,'POST');sessionStatus=d.status;clearInterval(timerHandle);updateButtons();message('Examination paused. Your answers are retained.')}catch(e){message(e.message)}};
-$('resumeBtn').onclick=async()=>{try{const d=await api(`/sessions/${currentSession}/resume`,'POST');sessionStatus=d.status;updateButtons();startTimer();message('Examination resumed.')}catch(e){message(e.message)}};
-async function submitExam(auto=false){if(!auto&&!confirm('Submit your examination? You cannot change answers after submission.'))return;try{clearInterval(timerHandle);const d=await api(`/sessions/${currentSession}/submit`,'POST');sessionStatus=d.status;currentSession=null;updateButtons();$('result').classList.remove('hidden');$('result').textContent=`Submitted successfully! Demo score: ${d.score}/${d.total_marks}. Attempted: ${d.answered}/${d.total_questions}.`;message(auto?'Time is up. Your examination was submitted automatically.':'Your examination has been submitted.');$('examIntro').classList.remove('hidden');$('examIntro').textContent='This examination attempt is complete.';await refreshSessions()}catch(e){message(e.message)}}
-$('submitBtn').onclick=()=>submitExam(false);$('logoutBtn').onclick=()=>{localStorage.removeItem('examguard_access_token');localStorage.removeItem('examguard_user');location.href='login.html'};load();
-</script><style>.exam-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.exam-item,.exam-question{background:#fff;border:1px solid #e3eae5;border-radius:12px;padding:18px;margin:12px 0}.exam-item button,.exam-actions button{background:#1D7775;color:#fff;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;font-weight:700}.exam-taking{background:#fff;border:1px solid #e3eae5;border-radius:15px;padding:24px;margin:22px 0}.exam-taking[hidden]{display:none}.exam-question label{display:block;padding:8px;cursor:pointer}.exam-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}#examTimer{font-size:22px;color:#1D7775}#examMessage{margin-top:12px;color:#1D7775}.exam-item p{margin:10px 0;color:#788B84}</style><script src="js/candidate-exam.js"></script>\n</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Candidate Dashboard | ExamGuard</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .candidate-page {
+            min-height: 100vh;
+            background: #F7F8F4;
+            color: #203A38;
+            font-family: 'DM Sans', 'Segoe UI', Arial, sans-serif;
+        }
+
+        .candidate-page .dashboard-header {
+            min-height: 80px;
+            padding: 15px 6%;
+            background: white;
+            border-bottom: 1px solid #E3EAE5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .candidate-page .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 21px;
+            font-weight: 800;
+            color: #173D40;
+        }
+
+        .candidate-page .logo-icon {
+            display: grid !important;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #8ED6C5, #4DAE9D);
+            color: #103B42;
+            font-size: 19px;
+            font-weight: 800;
+            box-shadow: 0 5px 15px rgba(29,119,117,.12);
+        }
+
+        .candidate-page .candidate-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .candidate-page .profile-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #DDF2EB;
+            color: #155E5C;
+            font-weight: 800;
+        }
+
+        .candidate-page .candidate-profile button {
+            border: 0;
+            background: transparent;
+            color: #1D7775;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 12px;
+        }
+
+        .candidate-page .dashboard-content {
+            max-width: 1120px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 48px 24px 65px;
+        }
+
+        .candidate-page .dashboard-welcome {
+            margin-bottom: 46px;
+        }
+
+        .candidate-page .welcome-label {
+            color: #1D7775;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 13px;
+        }
+
+        .candidate-page .dashboard-welcome h1 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(28px, 4vw, 36px);
+            letter-spacing: -1px;
+            margin-bottom: 10px;
+            color: #173D40;
+        }
+
+        .candidate-page .dashboard-welcome p:last-child {
+            color: #788B84;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .candidate-page .exam-section,
+        .candidate-page .guidelines-section,
+        .candidate-page .results-section {
+            margin-bottom: 44px;
+        }
+
+        .candidate-page .section-heading {
+            margin-bottom: 20px;
+        }
+
+        .candidate-page .section-heading h2,
+        .candidate-page .guidelines-section > h2 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 20px;
+            margin-bottom: 7px;
+            color: #173D40;
+        }
+
+        .candidate-page .section-heading p {
+            color: #788B84;
+            font-size: 13px;
+        }
+
+        .exam-empty-state,
+        .exam-item,
+        .guideline-card,
+        .results-card,
+        .taking-card {
+            background: white;
+            border: 1px solid #E3EAE5;
+            border-radius: 14px;
+            box-shadow: 0 8px 25px rgba(16,59,66,.04);
+        }
+
+        .exam-empty-state {
+            padding: 42px 24px;
+            text-align: center;
+        }
+
+        .exam-icon {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 15px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: #E5F3EF;
+            color: #1D7775;
+            font-size: 24px;
+        }
+
+        .exam-empty-state h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .exam-empty-state p {
+            color: #788B84;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .exam-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .exam-item {
+            padding: 23px;
+        }
+
+        .exam-item h3 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 17px;
+            margin-bottom: 9px;
+        }
+
+        .exam-item p {
+            color: #788B84;
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 5px 0;
+        }
+
+        .exam-item button,
+        .exam-action {
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 17px;
+            background: #1D7775;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 14px;
+        }
+
+        .exam-item button:hover,
+        .exam-action:hover {
+            background: #155E5C;
+        }
+
+        .guidelines-section > h2 {
+            margin-bottom: 20px;
+        }
+
+        .guidelines-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .guideline-card {
+            padding: 23px 20px;
+        }
+
+        .guideline-number {
+            color: #1D7775;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+
+        .guideline-card h3 {
+            font-size: 14px;
+            margin-bottom: 9px;
+        }
+
+        .guideline-card p {
+            color: #788B84;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .taking-card {
+            padding: 26px;
+            margin-bottom: 42px;
+        }
+
+        .taking-card[hidden] {
+            display: none !important;
+        }
+
+        .taking-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .taking-header h2 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 20px;
+        }
+
+        .taking-meta {
+            color: #788B84;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        .exam-timer {
+            color: #A83248;
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .question-progress {
+            height: 7px;
+            background: #E8EFEB;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .question-progress-fill {
+            height: 100%;
+            width: 0;
+            background: #1D7775;
+            transition: width .2s ease;
+        }
+
+        .question-count {
+            color: #1D7775;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .exam-question {
+            border: 1px solid #E3EAE5;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .exam-question h3 {
+            font-size: 17px;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
+        .exam-question label {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px;
+            border: 1px solid #E8EFEB;
+            border-radius: 9px;
+            margin: 9px 0;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .exam-question label:has(input:checked) {
+            border-color: #1D7775;
+            background: #F0F8F5;
+        }
+
+        .exam-question input {
+            margin-top: 3px;
+            accent-color: #1D7775;
+        }
+
+        .exam-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .exam-controls button {
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font-weight: 700;
+            cursor: pointer;
+            background: #1D7775;
+            color: white;
+        }
+
+        .exam-controls button.secondary {
+            background: #EAF3EF;
+            color: #155E5C;
+        }
+
+        .exam-controls button.danger {
+            background: #A83248;
+            color: white;
+            margin-left: auto;
+        }
+
+        .exam-controls button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .exam-message {
+            min-height: 22px;
+            margin-top: 14px;
+            color: #1D7775;
+            font-size: 13px;
+        }
+
+        .review-panel {
+            border: 1px solid #E3EAE5;
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 20px;
+        }
+
+        .review-panel[hidden] {
+            display: none !important;
+        }
+
+        .review-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+            gap: 9px;
+            margin-top: 15px;
+        }
+
+        .review-number {
+            border: 1px solid #DCE6E1;
+            border-radius: 8px;
+            background: white;
+            padding: 11px 5px;
+            cursor: pointer;
+            font-weight: 700;
+            color: #355B56;
+        }
+
+        .review-number.answered {
+            background: #EAF8F4;
+            border-color: #8ED6C5;
+        }
+
+        .review-number.marked {
+            background: #FFF3DB;
+            border-color: #E9C36A;
+        }
+
+        .review-number.current {
+            outline: 2px solid #1D7775;
+        }
+
+        .result-summary {
+            background: #EAF8F4;
+            color: #075F50;
+            border-radius: 10px;
+            padding: 17px;
+            margin-top: 20px;
+        }
+
+        .result-summary[hidden] {
+            display: none !important;
+        }
+
+        .results-card {
+            padding: 22px;
+        }
+
+        .result-row {
+            padding: 13px 0;
+            border-bottom: 1px solid #EDF1EE;
+            font-size: 13px;
+            color: #526C66;
+            line-height: 1.7;
+        }
+
+        .result-row:last-child {
+            border-bottom: 0;
+        }
+
+        .candidate-footer {
+            text-align: center;
+            padding: 22px;
+            background: white;
+            border-top: 1px solid #E3EAE5;
+            color: #788B84;
+            font-size: 11px;
+        }
+
+        @media(max-width: 760px) {
+            .candidate-page .dashboard-content {
+                padding: 35px 18px 50px;
+            }
+
+            .guidelines-grid,
+            .exam-list {
+                grid-template-columns: 1fr;
+            }
+
+            .taking-card {
+                padding: 18px;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .candidate-page .dashboard-header {
+                padding: 13px 16px;
+            }
+
+            .candidate-page .candidate-profile {
+                gap: 7px;
+            }
+
+            .candidate-page .candidate-profile button {
+                margin-left: 2px;
+            }
+
+            .exam-controls button.danger {
+                margin-left: 0;
+            }
+        }
+
+
+/* =====================================
+   EXAMGUARD - RESULTS DASHBOARD DESIGN
+   ===================================== */
+
+.results-section {
+    margin-top: 55px;
+    margin-bottom: 55px;
+}
+
+.results-section .section-heading h2 {
+    font-size: 23px;
+    color: #173D40;
+}
+
+.results-section .section-heading p {
+    color: #788B84;
+    font-size: 13px;
+}
+
+/* Main results container */
+
+.results-card {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+}
+
+/* Overview cards */
+
+.results-overview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.results-stat {
+    background: white;
+    border: 1px solid #E3EAE5;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 5px 18px rgba(16,59,66,.035);
+}
+
+.results-stat-label {
+    color: #788B84;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.results-stat-value {
+    color: #173D40;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.results-stat-note {
+    color: #1D7775;
+    font-size: 11px;
+    margin-top: 7px;
+}
+
+/* History heading */
+
+.results-history-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 25px 0 14px;
+    gap: 10px;
+}
+
+.results-history-heading h3 {
+    font-size: 17px;
+    color: #173D40;
+}
+
+/* Individual result cards */
+
+.result-row {
+    background: white;
+    border: 1px solid #E3EAE5;
+    border-radius: 14px;
+    padding: 21px;
+    margin-bottom: 13px;
+    box-shadow: 0 5px 18px rgba(16,59,66,.035);
+    color: #526C66;
+}
+
+.result-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 17px;
+}
+
+.result-exam-title {
+    color: #173D40;
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+
+.result-date {
+    color: #899991;
+    font-size: 11px;
+}
+
+.result-status {
+    background: #EAF8F1;
+    color: #16734F;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.result-score-area {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 13px;
+}
+
+.result-score {
+    color: #173D40;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.result-percentage {
+    color: #1D7775;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.result-progress {
+    height: 8px;
+    background: #E9F0EC;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+.result-progress-fill {
+    height: 100%;
+    border-radius: 20px;
+    background: #1D9990;
+}
+
+.result-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    color: #788B84;
+    font-size: 11px;
+}
+
+.result-detail strong {
+    color: #355B56;
+    margin-left: 4px;
+}
+
+/* Empty results state */
+
+.results-empty {
+    background: white;
+    border: 1px dashed #C8D9D0;
+    border-radius: 14px;
+    padding: 35px 20px;
+    text-align: center;
+    color: #788B84;
+}
+
+.results-empty h3 {
+    color: #173D40;
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+/* Responsive design */
+
+@media(max-width: 760px) {
+    .results-overview {
+        grid-template-columns: 1fr;
+    }
+
+    .result-card-top {
+        flex-direction: column;
+    }
+
+    .result-details {
+        gap: 12px;
+    }
+}
+
+    </style>
+</head>
+
+<body class="candidate-page">
+
+<header class="dashboard-header">
+    <div class="brand-logo">
+        <span class="logo-icon">E</span>
+        ExamGuard
+    </div>
+
+    <div class="candidate-profile">
+        <span class="profile-avatar" id="candidateAvatar">C</span>
+        <span id="candidateName">Candidate</span>
+        <button id="logoutBtn" type="button">Logout</button>
+    </div>
+</header>
+
+<main class="dashboard-content">
+
+    <section class="dashboard-welcome">
+        <p class="welcome-label">CANDIDATE PORTAL</p>
+        <h1 id="welcomeTitle">Welcome to ExamGuard</h1>
+        <p>Access your examinations through a secure and monitored examination environment.</p>
+    </section>
+
+    <section class="exam-section">
+        <div class="section-heading">
+            <h2>Available Examinations</h2>
+            <p>Select an examination to proceed.</p>
+        </div>
+
+        <div id="examList" class="exam-list">
+            <div class="exam-empty-state">
+                <div class="exam-icon">▤</div>
+                <h3>Loading examinations...</h3>
+                <p>Please wait.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="takingPanel" class="taking-card" hidden>
+        <div class="taking-header">
+            <div>
+                <h2 id="takingTitle">Examination</h2>
+                <p class="taking-meta" id="takingMeta"></p>
+            </div>
+            <div class="exam-timer" id="examTimer">15:00</div>
+        </div>
+
+        <div class="question-progress">
+            <div class="question-progress-fill" id="progressFill"></div>
+        </div>
+
+        <div id="questionArea"></div>
+
+        <div class="exam-controls">
+            <button type="button" class="secondary" id="previousQuestion">Previous</button>
+            <button type="button" class="secondary" id="markReview">Mark for Review</button>
+            <button type="button" id="nextQuestion">Save & Next</button>
+            <button type="button" class="secondary" id="reviewAll">Review All Questions</button>
+            <button type="button" class="secondary" id="pauseExam">Pause</button>
+            <button type="button" class="secondary" id="resumeExam" hidden>Resume</button>
+            <button type="button" class="danger" id="submitExam">Submit Exam</button>
+        </div>
+
+        <p class="exam-message" id="examMessage" role="status"></p>
+
+        <section class="review-panel" id="reviewPanel" hidden>
+            <h3>Review All Questions</h3>
+            <p class="taking-meta">Select a question number to return to it.</p>
+            <div class="review-grid" id="reviewGrid"></div>
+            <div class="exam-controls">
+                <button type="button" class="secondary" id="backToQuestion">Back to Question</button>
+            </div>
+        </section>
+
+        <div class="result-summary" id="resultSummary" hidden></div>
+    </section>
+
+    <section class="guidelines-section">
+        <h2>Before You Begin</h2>
+
+        <div class="guidelines-grid">
+            <article class="guideline-card">
+                <p class="guideline-number">01</p>
+                <h3>Identity Verification</h3>
+                <p>Complete the identity verification process before starting your examination.</p>
+            </article>
+
+            <article class="guideline-card">
+                <p class="guideline-number">02</p>
+                <h3>Device Permissions</h3>
+                <p>Allow camera and microphone access when requested by the examination system.</p>
+            </article>
+
+            <article class="guideline-card">
+                <p class="guideline-number">03</p>
+                <h3>Examination Monitoring</h3>
+                <p>Your examination session will be monitored to identify suspicious activities.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="results-section">
+        <div class="section-heading">
+            <h2>My Examination Results</h2>
+            <p>Your completed examination attempts and scores.</p>
+        </div>
+
+        <div class="results-card" id="resultsList">
+            Loading your results...
+        </div>
+    </section>
+
+</main>
+
+<footer class="candidate-footer">
+    © 2026 ExamGuard. All rights reserved.
+</footer>
+
+<script src="js/candidate-exam.js"></script>
+</body>
+</html>

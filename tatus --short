@@ -1,0 +1,38 @@
+warning: in the working copy of 'ExamGuard_Milestone1/.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/.env.example', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/auth_utils.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/create_staff.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/database.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/generate_synthetic_logs.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/main.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/models.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/requirements.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/routers/authentication.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/routers/examinations.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/routers/exams.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/routers/photos.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/routers/sessions.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/backend/schemas.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/frontend/candidate-dashboard.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/frontend/invigilator-dashboard.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/frontend/js/candidate-exam.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/frontend/js/dashboard-auth.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/frontend/js/login.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/frontend/js/register.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'ExamGuard_Milestone1/frontend/register.html', LF will be replaced by CRLF the next time Git touches it
+ ExamGuard_Milestone1/backend/auth_utils.py         |  69 [32m+[m[31m-[m
+ ExamGuard_Milestone1/backend/models.py             |  24 [32m+[m
+ ExamGuard_Milestone1/backend/requirements.txt      |   3 [32m+[m
+ .../backend/routers/authentication.py              | 267 [32m++++++[m[31m-[m
+ ExamGuard_Milestone1/backend/routers/sessions.py   | 197 [32m++++[m[31m-[m
+ ExamGuard_Milestone1/frontend/admin-dashboard.html | 234 [32m+++++[m[31m-[m
+ .../frontend/candidate-dashboard.html              | 841 [32m++++++++++++++++++++[m[31m-[m
+ ExamGuard_Milestone1/frontend/css/style.css        | 237 [32m++++++[m
+ .../frontend/invigilator-dashboard.html            | 433 [32m++++++++++[m[31m-[m
+ ExamGuard_Milestone1/frontend/js/candidate-exam.js | 840 [32m+++++++++++++++++++[m[31m-[m
+ ExamGuard_Milestone1/frontend/js/login.js          | 539 [32m++++++++++++[m[31m-[m
+ ExamGuard_Milestone1/frontend/js/register.js       | 541 [32m++++++++++++[m[31m-[m
+ ExamGuard_Milestone1/frontend/login.html           |  17 [32m+[m[31m-[m
+ ExamGuard_Milestone1/frontend/register.html        | 219 [32m+++++[m[31m-[m
+ 14 files changed, 4301 insertions(+), 160 deletions(-)

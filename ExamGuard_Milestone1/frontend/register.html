@@ -17,11 +17,11 @@
         <section class="brand-section">
 
             <div class="brand-logo">
-                <div class="logo-icon">E</div>
-                <span>ExamGuard</span>
-            </div>
+    <span>ExamGuard</span>
+</div>
 
             <div class="brand-content">
+
                 <p class="eyebrow">SMART EXAMINATION PLATFORM</p>
 
                 <h1>Start Secure.<br>Stay Confident.</h1>
@@ -33,6 +33,7 @@
                 </p>
 
                 <div class="feature-list">
+
                     <div class="feature">
                         <span class="feature-check">✓</span>
                         Secure account access
@@ -47,7 +48,9 @@
                         <span class="feature-check">✓</span>
                         Reliable examination records
                     </div>
+
                 </div>
+
             </div>
 
             <p class="brand-footer">
@@ -55,6 +58,7 @@
             </p>
 
         </section>
+
 
         <!-- Right Registration Section -->
         <section class="form-section">
@@ -66,19 +70,58 @@
                     <span>ExamGuard</span>
                 </div>
 
+
+                <!-- Form Heading -->
                 <div class="form-heading">
+
                     <p class="welcome-label">GET STARTED</p>
+
                     <h2>Create your account</h2>
-                    <p>Enter your details to register with ExamGuard.</p>
+
+                    <p>
+                        Enter your details to register with ExamGuard.
+                    </p>
+
                 </div>
 
+
+                <!-- Registration Form -->
                 <form id="registerForm">
 
+
+                    <!-- Account Role -->
                     <div class="form-group">
-                        <label for="accountRole">Create account as</label><select id="accountRole" class="role-select"><option value="candidate">Candidate</option><option value="invigilator">Invigilator</option><option value="administrator">Administrator</option></select>
+
+                        <label for="accountRole">
+                            Create account as
+                        </label>
+
+                        <select id="accountRole" class="role-select">
+
+                            <option value="candidate">
+                                Candidate
+                            </option>
+
+                            <option value="invigilator">
+                                Invigilator
+                            </option>
+
+                            <option value="administrator">
+                                Administrator
+                            </option>
+
+                        </select>
+
                     </div>
+
+
+                    <!-- Full Name -->
                     <div class="form-group">
-                        <label for="fullName">Full name</label>
+
+                        <label for="fullName">
+                            Full name
+                        </label>
+
                         <input
                             type="text"
                             id="fullName"
@@ -86,10 +129,17 @@
                             autocomplete="name"
                             required
                         >
+
                     </div>
 
+
+                    <!-- Email -->
                     <div class="form-group">
-                        <label for="email">Email address</label>
+
+                        <label for="email">
+                            Email address
+                        </label>
+
                         <input
                             type="email"
                             id="email"
@@ -97,10 +147,17 @@
                             autocomplete="email"
                             required
                         >
+
                     </div>
 
+
+                    <!-- Password -->
                     <div class="form-group">
-                        <label for="password">Password</label>
+
+                        <label for="password">
+                            Password
+                        </label>
+
                         <input
                             type="password"
                             id="password"
@@ -109,10 +166,17 @@
                             minlength="8"
                             required
                         >
+
                     </div>
 
+
+                    <!-- Confirm Password -->
                     <div class="form-group">
-                        <label for="confirmPassword">Confirm password</label>
+
+                        <label for="confirmPassword">
+                            Confirm password
+                        </label>
+
                         <input
                             type="password"
                             id="confirmPassword"
@@ -121,39 +185,145 @@
                             minlength="8"
                             required
                         >
+
                     </div>
 
+
+                    <!-- Registration Photo Capture -->
                     <div class="form-group" style="margin-top:18px;">
-                        <label>Registration photo (camera)</label>
-                        <video id="cameraPreview" autoplay playsinline style="width:100%;max-height:190px;background:#101827;border-radius:12px;display:none;"></video>
-                        <canvas id="photoCanvas" style="display:none;"></canvas>
-                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
-                            <button type="button" id="startCamera" class="login-button" style="flex:1;">Enable camera</button>
-                            <button type="button" id="capturePhoto" class="login-button" style="flex:1;" disabled>Capture photo</button>
+
+                        <label>
+                            Registration photograph (candidate)
+                        </label>
+
+
+                        <!-- Camera Preview -->
+                        <video
+                            id="cameraPreview"
+                            autoplay
+                            playsinline
+                            muted
+                            style="
+                                display:none;
+                                width:100%;
+                                max-height:220px;
+                                object-fit:cover;
+                                background:#101827;
+                                border-radius:12px;
+                                margin-top:10px;
+                            ">
+                        </video>
+
+
+                        <!-- Hidden Canvas -->
+                        <canvas
+                            id="photoCanvas"
+                            style="display:none;">
+                        </canvas>
+
+
+                        <!-- Camera Buttons -->
+                        <div style="
+                            display:flex;
+                            gap:10px;
+                            flex-wrap:wrap;
+                            margin-top:10px;
+                        ">
+
+                            <button
+                                type="button"
+                                id="enableCamera"
+                                class="google-button"
+                                style="flex:1;"
+                            >
+                                Enable camera
+                            </button>
+
+
+                            <button
+                                type="button"
+                                id="capturePhoto"
+                                class="google-button"
+                                style="flex:1;"
+                                disabled
+                            >
+                                Capture photo
+                            </button>
+
                         </div>
-                        <small id="photoStatus" style="display:block;margin-top:7px;color:#64748b;">Allow camera access, then capture a clear face photo.</small>
+
+
+                        <!-- Captured Photograph -->
+                        <img
+                            id="photoPreview"
+                            alt="Captured registration photograph"
+                            style="
+                                display:none;
+                                width:150px;
+                                height:150px;
+                                object-fit:cover;
+                                margin-top:12px;
+                                border-radius:12px;
+                            "
+                        >
+
+
+                        <!-- Photo Status -->
+                        <small
+                            id="photoStatus"
+                            style="
+                                display:block;
+                                margin-top:8px;
+                                color:#64748b;
+                            "
+                        >
+                            Allow camera access, then capture a clear face photo.
+                        </small>
+
                     </div>
 
-                    <div class="form-group"><label>Registration photograph (candidate)</label><video id="cameraPreview" autoplay playsinline style="width:100%;border-radius:10px;background:#102f32;display:none"></video><canvas id="photoCanvas" style="display:none"></canvas><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="enableCamera" class="google-button">Enable camera</button><button type="button" id="capturePhoto" class="google-button" disabled>Capture photo</button></div><img id="photoPreview" alt="Captured registration photo" style="display:none;width:120px;margin-top:10px;border-radius:10px"></div>
-                    <button type="submit" class="login-button">
+
+                    <!-- Create Account Button -->
+                    <button
+                        type="submit"
+                        class="login-button"
+                    >
+
                         Create Account
+
                         <span>→</span>
+
                     </button>
+
 
                 </form>
 
-                <p id="registerMessage"
-                   class="form-message"
-                   role="status"
-                   aria-live="polite"></p>
 
+                <!-- Registration Message -->
+                <p
+                    id="registerMessage"
+                    class="form-message"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+
+                <!-- Sign In Link -->
                 <p class="signup-text">
+
                     Already have an account?
-                    <a href="login.html">Sign in</a>
+
+                    <a href="login.html">
+                        Sign in
+                    </a>
+
                 </p>
+
 
             </div>
 
+
+            <!-- Copyright -->
             <p class="copyright">
                 © 2026 ExamGuard. All rights reserved.
             </p>
@@ -161,6 +331,9 @@
         </section>
 
     </main>
+
+
+    <!-- Registration JavaScript -->
     <script src="js/register.js"></script>
 
 </body>

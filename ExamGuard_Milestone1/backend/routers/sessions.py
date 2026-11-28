@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
-from models import ExamSession, SessionEvent, ExamAnswer, CandidateAnswer, ExaminationQuestion, User
+from models import ExamSession, SessionEvent, ExamAnswer, CandidateAnswer, ExaminationQuestion, Examination, User
 from routers.authentication import get_current_user, require_role
 
 router = APIRouter(prefix="/sessions", tags=["Exam Sessions"])
@@ -43,21 +43,198 @@ def resume_session(session_id: int, user: User = Depends(require_role("candidate
     rec.status = "in_progress"; rec.paused_at = None; add_event(db, rec.id, "SESSION_RESUMED", "Candidate resumed the examination")
     db.commit(); return {"id": rec.id, "status": rec.status}
 
+
 @router.post("/{session_id}/submit")
-def submit_session(session_id: int, user: User = Depends(require_role("candidate")), db: Session = Depends(get_db)):
+def submit_session(
+    session_id: int,
+    user: User = Depends(require_role("candidate")),
+    db: Session = Depends(get_db)
+):
     rec = own_session(session_id, user, db)
-    if rec.status not in ("in_progress", "paused"): raise HTTPException(status_code=409, detail="This session cannot be submitted")
-    rec.status = "submitted"; rec.submitted_at = now(); add_event(db, rec.id, "SESSION_SUBMITTED", "Candidate submitted the examination")
-    answers = db.query(ExamAnswer).filter(ExamAnswer.session_id == rec.id).all()
-    score = sum(1 for answer in answers if answer.is_correct)
+
+    if rec.status not in ("in_progress", "paused"):
+        raise HTTPException(
+            status_code=409,
+            detail="This session cannot be submitted"
+        )
+
+    if not rec.examination_id:
+        raise HTTPException(
+            status_code=400,
+            detail="No examination is linked to this session"
+        )
+
+    questions = db.query(ExaminationQuestion).filter(
+        ExaminationQuestion.examination_id == rec.examination_id
+    ).all()
+
+    answers = db.query(CandidateAnswer).filter(
+        CandidateAnswer.session_id == rec.id
+    ).all()
+
+    correct_answers = {
+        q.id: q.correct_option for q in questions
+    }
+
+    score = sum(
+        1 for answer in answers
+        if correct_answers.get(answer.question_id) == answer.selected_option
+    )
+
     answered = len(answers)
+    total_questions = len(questions)
+
+    rec.status = "submitted"
+    rec.submitted_at = now()
+
+    add_event(
+        db,
+        rec.id,
+        "SESSION_SUBMITTED",
+        "Candidate submitted the examination"
+    )
+
     db.commit()
-    return {"id": rec.id, "status": rec.status, "submitted_at": rec.submitted_at, "answered": answered, "total_questions": 10, "score": score, "total_marks": 10}
+
+    return {
+        "id": rec.id,
+        "status": rec.status,
+        "submitted_at": rec.submitted_at,
+        "answered": answered,
+        "total_questions": total_questions,
+        "score": score,
+        "total_marks": total_questions
+    }
+
+
+@router.get("/active")
+def get_active_session(
+    user: User = Depends(require_role("candidate")),
+    db: Session = Depends(get_db)
+):
+    record = (
+        db.query(ExamSession)
+        .filter(
+            ExamSession.user_id == user.id,
+            ExamSession.status.in_(["in_progress", "paused"])
+        )
+        .order_by(ExamSession.id.desc())
+        .first()
+    )
+
+    if not record:
+        return {"active": False}
+
+    if not record.examination_id:
+        return {
+            "active": False,
+            "message": "An unfinished session without an examination was found."
+        }
+
+    exam = db.query(Examination).filter(
+        Examination.id == record.examination_id
+    ).first()
+
+    if not exam:
+        raise HTTPException(status_code=404, detail="Examination not found")
+
+    questions = db.query(ExaminationQuestion).filter(
+        ExaminationQuestion.examination_id == exam.id
+    ).all()
+
+    saved_answers = db.query(CandidateAnswer).filter(
+        CandidateAnswer.session_id == record.id
+    ).all()
+
+    return {
+        "active": True,
+        "session_id": record.id,
+        "status": record.status,
+        "started_at": record.started_at,
+        "paused_at": record.paused_at,
+        "exam": {
+            "id": exam.id,
+            "title": exam.title,
+            "description": exam.description,
+            "duration_minutes": exam.duration_minutes,
+            "total_marks": len(questions),
+            "questions": [
+                {
+                    "id": q.id,
+                    "question_text": q.question_text,
+                    "options": {
+                        "A": q.option_a,
+                        "B": q.option_b,
+                        "C": q.option_c,
+                        "D": q.option_d
+                    }
+                }
+                for q in questions
+            ]
+        },
+        "answers": {
+            str(answer.question_id): answer.selected_option
+            for answer in saved_answers
+        }
+    }
+
 
 @router.get("/mine")
-def my_sessions(user: User = Depends(require_role("candidate")), db: Session = Depends(get_db)):
-    records = db.query(ExamSession).filter(ExamSession.user_id == user.id).order_by(ExamSession.id.desc()).all()
-    return [{"id": r.id, "status": r.status, "started_at": r.started_at, "paused_at": r.paused_at, "submitted_at": r.submitted_at} for r in records]
+def my_sessions(
+    user: User = Depends(require_role("candidate")),
+    db: Session = Depends(get_db)
+):
+    records = (
+        db.query(ExamSession)
+        .filter(ExamSession.user_id == user.id)
+        .order_by(ExamSession.id.desc())
+        .all()
+    )
+
+    results = []
+
+    for record in records:
+        exam = None
+        questions = []
+        answers = []
+
+        if record.examination_id:
+            exam = db.query(Examination).filter(
+                Examination.id == record.examination_id
+            ).first()
+
+            questions = db.query(ExaminationQuestion).filter(
+                ExaminationQuestion.examination_id == record.examination_id
+            ).all()
+
+            answers = db.query(CandidateAnswer).filter(
+                CandidateAnswer.session_id == record.id
+            ).all()
+
+        correct_options = {
+            question.id: question.correct_option
+            for question in questions
+        }
+
+        score = sum(
+            1 for answer in answers
+            if correct_options.get(answer.question_id) == answer.selected_option
+        )
+
+        results.append({
+            "id": record.id,
+            "status": record.status,
+            "started_at": record.started_at,
+            "paused_at": record.paused_at,
+            "submitted_at": record.submitted_at,
+            "exam_title": exam.title if exam else "Previous examination",
+            "score": score if record.status == "submitted" else None,
+            "total_marks": len(questions),
+            "answered": len(answers),
+            "total_questions": len(questions)
+        })
+
+    return results
 
 @router.get("/{session_id}/events")
 def session_events(session_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):

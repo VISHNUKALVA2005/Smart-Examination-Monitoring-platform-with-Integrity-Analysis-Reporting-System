@@ -5,3 +5,5 @@ backend/examguard.db
 backend/uploads/
 backend/synthetic_session_logs.csv
 .env
+*.db
+tatus --short

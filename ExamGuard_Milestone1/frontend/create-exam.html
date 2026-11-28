@@ -1,0 +1,536 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Examination | ExamGuard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f7f6;
+            color: #173b38;
+        }
+
+        header {
+            background: #123e3a;
+            color: white;
+            padding: 18px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            font-size: 23px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .header-actions a,
+        .header-actions button {
+            color: white;
+            text-decoration: none;
+            border: 1px solid #ffffff70;
+            background: transparent;
+            padding: 9px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 0 20px 50px;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            font-size: 29px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: #647875;
+            line-height: 1.5;
+        }
+
+        .section-card {
+            background: white;
+            padding: 25px;
+            border-radius: 13px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 15px #163b3810;
+        }
+
+        .section-card h2 {
+            font-size: 19px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d5e1de;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            background: white;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            border-color: #267c70;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+
+        .question-card {
+            border: 1px solid #dce8e4;
+            border-radius: 11px;
+            padding: 20px;
+            margin-bottom: 17px;
+            background: #fcfefd;
+        }
+
+        .question-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .question-heading h3 {
+            font-size: 16px;
+        }
+
+        .remove-btn {
+            border: none;
+            background: #fff0ef;
+            color: #c0392b;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .add-btn {
+            background: #e5f2ef;
+            color: #17675c;
+            border: 1px dashed #4a9b8c;
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+        }
+
+        .publish-btn {
+            background: #17675c;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            width: 100%;
+        }
+
+        .publish-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            display: none;
+            padding: 13px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        #message.success {
+            display: block;
+            background: #e5f6ec;
+            color: #176b3a;
+        }
+
+        #message.error {
+            display: block;
+            background: #fff0ef;
+            color: #b42318;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #71827f;
+            margin-top: 6px;
+        }
+
+        @media(max-width: 600px) {
+            header {
+                padding: 15px;
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>ExamGuard | Create Examination</h2>
+
+    <div class="header-actions">
+        <a href="invigilator-dashboard.html">Dashboard</a>
+        <button onclick="logout()">Log out</button>
+    </div>
+</header>
+
+<main>
+
+    <div class="page-heading">
+        <h1>Create New Examination</h1>
+        <p>Enter examination details and add multiple-choice questions.</p>
+    </div>
+
+    <div id="message"></div>
+
+    <section class="section-card">
+        <h2>Examination Details</h2>
+
+        <div class="form-group">
+            <label for="examTitle">Examination Title</label>
+            <input type="text" id="examTitle"
+                   placeholder="Enter examination title">
+        </div>
+
+        <div class="form-group">
+            <label for="examDescription">Description</label>
+            <textarea id="examDescription"
+                      placeholder="Enter examination description"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="examDuration">Duration (minutes)</label>
+            <input type="number" id="examDuration"
+                   min="1" max="180" value="30">
+            <p class="hint">Duration must be between 1 and 180 minutes.</p>
+        </div>
+    </section>
+
+    <section class="section-card">
+        <h2>Examination Questions</h2>
+
+        <div id="questionsContainer"></div>
+
+        <button type="button" class="add-btn" onclick="addQuestion()">
+            + Add Another Question
+        </button>
+    </section>
+
+    <button type="button" class="publish-btn" id="publishBtn"
+            onclick="publishExam()">
+        Publish Examination
+    </button>
+
+</main>
+
+<script>
+    const API = "http://127.0.0.1:8000";
+  const token = localStorage.getItem("examguard_access_token");
+
+if (!token) {
+    window.location.href = "login.html";
+}
+
+    const questionsContainer =
+        document.getElementById("questionsContainer");
+
+    let questionCount = 0;
+
+    function logout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+    }
+
+    function showMessage(message, type) {
+        const box = document.getElementById("message");
+        box.textContent = message;
+        box.className = type;
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function addQuestion() {
+        if (questionsContainer.children.length >= 50) {
+            showMessage("You can add a maximum of 50 questions.", "error");
+            return;
+        }
+
+        questionCount++;
+
+        const card = document.createElement("div");
+        card.className = "question-card";
+
+        const heading = document.createElement("div");
+        heading.className = "question-heading";
+
+        const title = document.createElement("h3");
+        title.className = "question-title";
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-btn";
+        remove.textContent = "Remove";
+        remove.onclick = () => {
+            card.remove();
+            updateQuestionNumbers();
+        };
+
+        heading.append(title, remove);
+
+        const questionGroup = createField(
+            "Question",
+            "Enter your question",
+            "textarea",
+            "question-text"
+        );
+
+        const optionsGrid = document.createElement("div");
+        optionsGrid.className = "options-grid";
+
+        ["A", "B", "C", "D"].forEach(letter => {
+            const group = createField(
+                "Option " + letter,
+                "Enter option " + letter,
+                "input",
+                "option-" + letter.toLowerCase()
+            );
+            optionsGrid.appendChild(group);
+        });
+
+        const correctGroup = document.createElement("div");
+        correctGroup.className = "form-group";
+
+        const correctLabel = document.createElement("label");
+        correctLabel.textContent = "Correct Answer";
+
+        const correctSelect = document.createElement("select");
+        correctSelect.className = "correct-option";
+
+        ["A", "B", "C", "D"].forEach(letter => {
+            const option = document.createElement("option");
+            option.value = letter;
+            option.textContent = "Option " + letter;
+            correctSelect.appendChild(option);
+        });
+
+        correctGroup.append(correctLabel, correctSelect);
+
+        card.append(
+            heading,
+            questionGroup,
+            optionsGrid,
+            correctGroup
+        );
+
+        questionsContainer.appendChild(card);
+        updateQuestionNumbers();
+    }
+
+    function createField(labelText, placeholder, type, className) {
+        const group = document.createElement("div");
+        group.className = "form-group";
+
+        const label = document.createElement("label");
+        label.textContent = labelText;
+
+        const field = document.createElement(
+            type === "textarea" ? "textarea" : "input"
+        );
+
+        field.placeholder = placeholder;
+        field.className = className;
+
+        group.append(label, field);
+        return group;
+    }
+
+    function updateQuestionNumbers() {
+        const cards = questionsContainer.querySelectorAll(".question-card");
+
+        cards.forEach((card, index) => {
+            card.querySelector(".question-title").textContent =
+                "Question " + (index + 1);
+
+            card.querySelector(".remove-btn").disabled =
+                cards.length === 1;
+
+            card.querySelector(".remove-btn").style.opacity =
+                cards.length === 1 ? "0.4" : "1";
+        });
+    }
+
+    async function publishExam() {
+        const title = document.getElementById("examTitle").value.trim();
+        const description =
+            document.getElementById("examDescription").value.trim();
+        const duration =
+            Number(document.getElementById("examDuration").value);
+
+        const cards =
+            questionsContainer.querySelectorAll(".question-card");
+
+        if (title.length < 3) {
+            showMessage("Please enter an examination title with at least 3 characters.", "error");
+            return;
+        }
+
+        if (!Number.isInteger(duration) || duration < 1 || duration > 180) {
+            showMessage("Duration must be between 1 and 180 minutes.", "error");
+            return;
+        }
+
+        if (cards.length < 1) {
+            showMessage("Please add at least one question.", "error");
+            return;
+        }
+
+        const questions = [];
+
+        for (let i = 0; i < cards.length; i++) {
+            const card = cards[i];
+
+            const questionText =
+                card.querySelector(".question-text").value.trim();
+
+            const optionA = card.querySelector(".option-a").value.trim();
+            const optionB = card.querySelector(".option-b").value.trim();
+            const optionC = card.querySelector(".option-c").value.trim();
+            const optionD = card.querySelector(".option-d").value.trim();
+
+            const correctOption =
+                card.querySelector(".correct-option").value;
+
+            if (
+                questionText.length < 5 ||
+                !optionA || !optionB || !optionC || !optionD
+            ) {
+                showMessage(
+                    "Please complete the question and all four options for Question " +
+                    (i + 1) + ".",
+                    "error"
+                );
+                return;
+            }
+
+            questions.push({
+                question_text: questionText,
+                option_a: optionA,
+                option_b: optionB,
+                option_c: optionC,
+                option_d: optionD,
+                correct_option: correctOption
+            });
+        }
+
+        const publishBtn = document.getElementById("publishBtn");
+        publishBtn.disabled = true;
+        publishBtn.textContent = "Publishing...";
+
+        try {
+            const response = await fetch(`${API}/examinations`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    title: title,
+                    description: description,
+                    duration_minutes: duration,
+                    questions: questions
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Unable to publish examination."
+                );
+            }
+
+            showMessage(
+                "Examination published successfully!",
+                "success"
+            );
+
+            document.getElementById("examTitle").value = "";
+            document.getElementById("examDescription").value = "";
+            document.getElementById("examDuration").value = 30;
+
+            questionsContainer.innerHTML = "";
+            questionCount = 0;
+            addQuestion();
+
+            publishBtn.textContent = "Publish Another Examination";
+
+        } catch (error) {
+            showMessage(error.message, "error");
+        } finally {
+            publishBtn.disabled = false;
+        }
+    }
+
+    addQuestion();
+</script>
+
+</body>
+</html>

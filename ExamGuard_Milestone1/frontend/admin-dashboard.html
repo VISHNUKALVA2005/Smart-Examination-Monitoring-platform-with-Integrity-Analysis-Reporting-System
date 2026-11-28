@@ -1,1 +1,233 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrator | ExamGuard</title><link rel="stylesheet" href="css/style.css"><style>body{padding:28px}.admin{max-width:900px;margin:25px auto}.panel{background:white;padding:25px;border:1px solid #e3eae5;border-radius:16px;margin:18px 0}.panel a{color:#1D7775;font-weight:700}</style></head><body><main class="admin"><div class="brand-logo"><div class="logo-icon">E</div><span>ExamGuard · Administrator</span></div><section class="panel"><h1>Platform governance</h1><p>Manage platform access and oversee examinations. For this local demo, create candidate, invigilator and administrator accounts through the registration page.</p><p><a href="register.html">Create another account →</a></p><p><a href="invigilator-dashboard.html">Open examination management →</a></p><button id="logout" class="login-button">Log out</button></section></main><script>document.getElementById("logout").onclick=()=>{localStorage.removeItem("examguard_access_token");location.href="login.html"}</script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administrator Dashboard | ExamGuard</title>
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+:root{
+ --ink:#173d40;
+ --teal:#1d7775;
+ --paper:#f7f8f4;
+ --muted:#71827d;
+ --line:#e3eae5;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:var(--paper);
+ color:var(--ink);
+ font-family:'DM Sans','Segoe UI',Arial,sans-serif;
+}
+.topbar{
+ background:#103b42;
+ color:white;
+ padding:17px max(5vw,24px);
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ min-height:70px;
+}
+.brand{
+ font-size:23px;
+ font-weight:800;
+}
+.topbar button{
+ background:#24545a;
+ color:white;
+ border:0;
+ border-radius:9px;
+ padding:11px 17px;
+ font-weight:700;
+ cursor:pointer;
+}
+.admin{
+ max-width:1100px;
+ margin:34px auto;
+ padding:0 24px;
+}
+.welcome{margin-bottom:24px}
+.eyebrow{
+ color:var(--teal);
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:1.8px;
+}
+h1{font-size:30px;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 9px}
+.muted{color:var(--muted);line-height:1.65}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:16px;
+}
+.panel{
+ background:white;
+ padding:23px;
+ border:1px solid var(--line);
+ border-radius:16px;
+ margin:18px 0;
+ box-shadow:0 8px 24px rgba(16,59,66,.045);
+}
+.panel p{
+ color:var(--muted);
+ font-size:14px;
+ line-height:1.7;
+}
+.panel a{
+ display:inline-block;
+ color:var(--teal);
+ font-weight:700;
+ text-decoration:none;
+ margin:7px 16px 7px 0;
+}
+.panel a:hover{text-decoration:underline}
+.stat-label{
+ font-size:12px;
+ color:var(--muted);
+ font-weight:700;
+ text-transform:uppercase;
+ letter-spacing:.8px;
+}
+.stat-value{
+ font-size:24px;
+ font-weight:800;
+ color:var(--ink);
+ margin-top:10px;
+}
+.action-link{
+ display:inline-block;
+ background:var(--teal);
+ color:white!important;
+ padding:12px 16px;
+ border-radius:9px;
+ text-decoration:none!important;
+}
+.footer{
+ text-align:center;
+ padding:22px;
+ color:#87958f;
+ font-size:12px;
+}
+@media(max-width:760px){
+ .grid{grid-template-columns:1fr}
+ .admin{padding:0 15px;margin:23px auto}
+ h1{font-size:25px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+
+ <div class="brand">
+  ExamGuard
+  <span style="color:#8ed6c5">· Administrator</span>
+ </div>
+
+ <button id="logout">Log out</button>
+
+</header>
+
+<main class="admin">
+
+<section class="welcome">
+ <p class="eyebrow">ADMINISTRATOR PORTAL</p>
+ <h1>Platform Overview</h1>
+ <p class="muted">
+ Manage platform access and oversee examination activity.
+ </p>
+</section>
+
+<section class="grid">
+
+ <div class="panel">
+  <div class="stat-label">Account management</div>
+  <div class="stat-value">Users</div>
+
+  <p>
+   Create candidate, invigilator and administrator demo accounts.
+  </p>
+
+  <a class="action-link" href="register.html">
+   Create account →
+  </a>
+ </div>
+
+ <div class="panel">
+  <div class="stat-label">Examination management</div>
+  <div class="stat-value">Exams</div>
+
+  <p>
+   Open the invigilator workspace to create and publish examinations.
+  </p>
+
+  <a class="action-link" href="invigilator-dashboard.html">
+   Manage exams →
+  </a>
+ </div>
+
+ <div class="panel">
+  <div class="stat-label">Candidate workspace</div>
+  <div class="stat-value">Sessions</div>
+
+  <p>
+   Candidate examination attempts and submission results are available
+   in the current demo workflow.
+  </p>
+
+  <a class="action-link" href="candidate-dashboard.html">
+   Candidate view →
+  </a>
+ </div>
+
+</section>
+
+<section class="panel">
+
+ <h2>Platform governance</h2>
+
+ <p>
+ This administrator dashboard provides navigation to the demo's
+ current account and examination workflows. Advanced user
+ administration, integrity analytics and report management
+ can be added in later milestones.
+ </p>
+
+ <a href="register.html">Create another account →</a>
+
+ <a href="invigilator-dashboard.html">
+  Open examination management →
+ </a>
+
+</section>
+
+</main>
+
+<footer class="footer">
+ © 2026 ExamGuard. All rights reserved.
+</footer>
+
+<script>
+const token=localStorage.getItem("examguard_access_token");
+
+if(!token){
+ location.href="login.html";
+}
+
+document.getElementById("logout").onclick=()=>{
+
+ localStorage.removeItem("examguard_access_token");
+ localStorage.removeItem("examguard_user");
+
+ location.href="login.html";
+
+};
+</script>
+
+</body>
+</html>

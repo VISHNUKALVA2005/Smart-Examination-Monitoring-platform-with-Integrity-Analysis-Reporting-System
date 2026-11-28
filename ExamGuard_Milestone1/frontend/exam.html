@@ -1,0 +1,408 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Examination | ExamGuard</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: #F7F8F4;
+            color: #203A38;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        .exam-topbar {
+            background: white;
+            padding: 18px 6%;
+            border-bottom: 1px solid #E3EAE5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .exam-brand {
+            font-size: 21px;
+            font-weight: 800;
+            color: #173D40;
+        }
+
+        .exam-main {
+            max-width: 900px;
+            margin: 45px auto;
+            padding: 25px;
+            background: white;
+            border: 1px solid #E3EAE5;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(16,59,66,.05);
+        }
+
+        .exam-timer {
+            color: #A83248;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .question-progress {
+            height: 8px;
+            background: #E8EFEB;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 22px 0;
+        }
+
+        .question-progress-fill {
+            height: 100%;
+            width: 0;
+            background: #1D7775;
+        }
+
+        .exam-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .exam-controls button {
+            padding: 11px 17px;
+            border: 0;
+            border-radius: 8px;
+            background: #1D7775;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .exam-controls .secondary {
+            background: #EAF3EF;
+            color: #155E5C;
+        }
+
+        .exam-controls .danger {
+            background: #A83248;
+            margin-left: auto;
+        }
+
+        .exam-message {
+            color: #1D7775;
+            min-height: 22px;
+            margin-top: 15px;
+        }
+
+        .review-panel, .result-summary {
+            margin-top: 20px;
+            padding: 18px;
+            border: 1px solid #E3EAE5;
+            border-radius: 12px;
+        }
+
+        .review-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+            gap: 9px;
+            margin-top: 15px;
+        }
+
+        .review-number {
+            padding: 12px;
+            border: 1px solid #DCE6E1;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .review-number.answered {
+            background: #EAF8F4;
+        }
+
+        .review-number.marked {
+            background: #FFF3DB;
+        }
+
+        .review-number.current {
+            outline: 2px solid #1D7775;
+        }
+
+        .taking-card[hidden],
+        .review-panel[hidden],
+        .result-summary[hidden] {
+            display: none !important;
+        }
+
+        @media(max-width:600px) {
+            .exam-main {
+                margin: 20px 12px;
+                padding: 18px;
+            }
+
+            .exam-controls .danger {
+                margin-left: 0;
+            }
+        }
+
+
+/* ===== ExamGuard Examination UI Refresh ===== */
+
+.exam-topbar {
+    min-height: 72px;
+    padding: 15px 6%;
+    box-shadow: 0 2px 12px rgba(16, 59, 66, 0.04);
+}
+
+.exam-brand {
+    letter-spacing: -0.5px;
+    font-size: 23px;
+}
+
+.exam-timer {
+    background: #FFF0F1;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 21px;
+    letter-spacing: 1px;
+}
+
+.exam-main {
+    max-width: 900px;
+    margin: 45px auto;
+    padding: 38px;
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(16, 59, 66, 0.07);
+}
+
+.taking-header {
+    margin-bottom: 25px;
+}
+
+.taking-header h2 {
+    font-size: 25px;
+    color: #173D40;
+    margin-bottom: 8px;
+}
+
+#takingMeta {
+    color: #788B84;
+    font-size: 14px;
+}
+
+.question-progress {
+    height: 9px;
+    margin: 25px 0 32px;
+}
+
+.question-count {
+    color: #1D7775;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    margin-bottom: 12px;
+}
+
+.exam-question {
+    border: 0;
+    background: #F9FBF9;
+    border-radius: 14px;
+    padding: 28px;
+    margin-top: 10px;
+}
+
+.exam-question h3 {
+    color: #173D40;
+    font-size: 19px;
+    line-height: 1.6;
+    margin-bottom: 23px;
+}
+
+/* Force MCQ options to appear vertically */
+#questionArea .exam-question {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+#questionArea .exam-question label {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 13px;
+    padding: 16px 18px;
+    margin: 9px 0;
+    border: 1px solid #DDE8E2;
+    border-radius: 11px;
+    background: white;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1.6;
+    transition: border-color .2s, background .2s;
+}
+
+#questionArea .exam-question label:hover {
+    border-color: #1D7775;
+    background: #F0F8F5;
+}
+
+#questionArea .exam-question label:has(input:checked) {
+    border: 2px solid #1D7775;
+    background: #EAF7F2;
+}
+
+#questionArea .exam-question label input {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: #1D7775;
+}
+
+#questionArea .exam-question label span {
+    display: block;
+    flex: 1;
+}
+
+.exam-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 11px;
+    margin-top: 28px;
+}
+
+.exam-controls button {
+    padding: 13px 19px;
+    border-radius: 9px;
+    font-size: 13px;
+    transition: background .2s, transform .2s;
+}
+
+.exam-controls button:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.exam-controls button.danger {
+    margin-left: auto;
+}
+
+.exam-controls button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.exam-message {
+    margin-top: 20px;
+    font-size: 13px;
+    color: #1D7775;
+}
+
+.review-panel {
+    background: #F9FBF9;
+    padding: 24px;
+    border-radius: 14px;
+}
+
+.review-panel h3 {
+    color: #173D40;
+    font-size: 18px;
+}
+
+.review-number {
+    min-height: 45px;
+    font-size: 14px;
+    border-radius: 10px;
+}
+
+#backToQuestion {
+    margin-top: 20px;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #EAF3EF;
+    color: #155E5C;
+    cursor: pointer;
+}
+
+.result-summary {
+    padding: 25px;
+    background: #EAF8F4;
+    border: 1px solid #B9E3D5;
+    border-radius: 14px;
+}
+
+@media(max-width: 650px) {
+    .exam-main {
+        margin: 20px 12px;
+        padding: 20px;
+    }
+
+    .exam-question {
+        padding: 17px;
+    }
+
+    .exam-question h3 {
+        font-size: 17px;
+    }
+
+    .exam-controls button.danger {
+        margin-left: 0;
+    }
+
+    .exam-controls button {
+        flex: 1 1 auto;
+    }
+}
+
+    </style>
+</head>
+
+<body>
+
+<header class="exam-topbar">
+    <div class="exam-brand">ExamGuard</div>
+    <div id="examTimer" class="exam-timer">15:00</div>
+</header>
+
+<main class="exam-main">
+
+    <div class="taking-header">
+        <h2 id="takingTitle">Loading examination...</h2>
+        <p id="takingMeta"></p>
+    </div>
+
+    <div class="question-progress">
+        <div id="progressFill" class="question-progress-fill"></div>
+    </div>
+
+    <div id="questionArea"></div>
+
+    <div class="exam-controls">
+        <button id="previousQuestion" class="secondary">Previous</button>
+        <button id="markReview" class="secondary">Mark for Review</button>
+        <button id="nextQuestion">Save & Next</button>
+        <button id="reviewAll" class="secondary">Review All Questions</button>
+        <button id="pauseExam" class="secondary">Pause</button>
+        <button id="resumeExam" class="secondary" hidden>Resume</button>
+        <button id="submitExam" class="danger">Submit Exam</button>
+    </div>
+
+    <p id="examMessage" class="exam-message" role="status"></p>
+
+    <section id="reviewPanel" class="review-panel" hidden>
+        <h3>Review All Questions</h3>
+        <p>Select a question to return to it.</p>
+        <div id="reviewGrid" class="review-grid"></div>
+        <button id="backToQuestion" class="secondary">Back to Question</button>
+    </section>
+
+    <div id="resultSummary" class="result-summary" hidden></div>
+
+</main>
+
+<script src="js/exam.js"></script>
+
+</body>
+</html>

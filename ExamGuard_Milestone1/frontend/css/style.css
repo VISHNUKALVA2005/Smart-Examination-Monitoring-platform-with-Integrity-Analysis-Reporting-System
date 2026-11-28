@@ -1131,3 +1131,240 @@ body {
         margin-bottom: 35px;
     }
 }
+
+
+
+/* ===== EXAMGUARD LANDING PAGE ===== */
+
+.landing-page {
+    background: #F7F8F4;
+    min-height: 100vh;
+}
+
+.landing-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 7%;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E3EAE5;
+}
+
+.landing-nav h2 {
+    color: #103B42;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+}
+
+.landing-nav nav {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.landing-nav a {
+    text-decoration: none;
+    color: #1D7775;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.landing-nav .nav-button,
+.primary-btn {
+    background: #1D7775;
+    color: white;
+    padding: 13px 22px;
+    border-radius: 9px;
+}
+
+.landing-hero {
+    max-width: 1250px;
+    margin: auto;
+    padding: 85px 35px;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 55px;
+    align-items: center;
+}
+
+.hero-content h1 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(38px, 5vw, 58px);
+    line-height: 1.15;
+    color: #103B42;
+    margin-bottom: 22px;
+}
+
+.hero-content h1 span {
+    color: #1D7775;
+}
+
+.hero-content > p:not(.welcome-label) {
+    color: #788B84;
+    line-height: 1.8;
+    max-width: 520px;
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 14px;
+    margin-top: 30px;
+    flex-wrap: wrap;
+}
+
+.hero-buttons a {
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.secondary-btn {
+    padding: 13px 22px;
+    border: 1px solid #1D7775;
+    border-radius: 9px;
+    color: #1D7775;
+    background: white;
+}
+
+.hero-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 35px;
+    color: #52716A;
+    font-size: 12px;
+}
+
+.hero-panel {
+    padding: 38px;
+    border-radius: 20px;
+    color: white;
+    background: linear-gradient(145deg, #103B42, #174D52);
+    box-shadow: 0 15px 35px rgba(16,59,66,.12);
+}
+
+.hero-panel > p {
+    color: #8ED6C5;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+.hero-panel h2 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 30px;
+    margin: 18px 0 25px;
+}
+
+.role-preview {
+    display: flex;
+    gap: 18px;
+    padding: 18px 0;
+    border-top: 1px solid rgba(255,255,255,.15);
+}
+
+.role-preview span {
+    color: #8ED6C5;
+    font-weight: 800;
+}
+
+.role-preview p {
+    color: rgba(255,255,255,.7);
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.landing-footer {
+    text-align: center;
+    padding: 22px;
+    color: #788B84;
+    font-size: 12px;
+}
+
+/* ===== SHARED DASHBOARD DESIGN ===== */
+
+.candidate-dashboard,
+.invigilator-dashboard,
+.admin-dashboard {
+    background: #F7F8F4;
+}
+
+.dashboard-header {
+    background: #103B42;
+    color: white;
+    min-height: 72px;
+}
+
+.dashboard-header .brand-logo {
+    color: white;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.dashboard-header .logo-icon {
+    display: none;
+}
+
+.dashboard-header .candidate-profile,
+.dashboard-header .invigilator-profile,
+.dashboard-header .admin-profile {
+    color: white;
+}
+
+.dashboard-header a {
+    color: #8ED6C5 !important;
+}
+
+.exam-section,
+.guidelines-section,
+.monitoring-section,
+.activity-section,
+.admin-section {
+    margin-bottom: 35px;
+}
+
+.exam-empty-state,
+.monitoring-empty-state,
+.activity-empty-state,
+.admin-empty-state,
+.guideline-card {
+    background: white;
+    border: 1px solid #E3EAE5;
+    border-radius: 15px;
+    box-shadow: 0 8px 25px rgba(16,59,66,.04);
+}
+
+.guideline-card:hover {
+    border-color: #8ED6C5;
+}
+
+.dashboard-content,
+.invigilator-content,
+.admin-content {
+    max-width: 1250px;
+}
+
+.dashboard-footer {
+    background: white;
+    border-top: 1px solid #E3EAE5;
+}
+
+@media(max-width: 800px) {
+    .landing-hero {
+        grid-template-columns: 1fr;
+        padding: 50px 22px;
+    }
+
+    .landing-nav {
+        padding: 18px 22px;
+    }
+}
+.logo-icon {
+    display: none !important;
+}
+
+.brand-logo,
+.mobile-logo {
+    gap: 0;
+}

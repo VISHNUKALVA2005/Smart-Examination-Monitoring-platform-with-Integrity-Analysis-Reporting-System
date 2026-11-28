@@ -6,3 +6,6 @@ PyJWT>=2.8
 opencv-python-headless>=4.9
 numpy>=1.26
 Faker>=24.0
+google-auth
+python-dotenv
+requests
