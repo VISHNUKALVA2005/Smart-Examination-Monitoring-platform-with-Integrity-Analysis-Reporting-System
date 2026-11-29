@@ -4,9 +4,11 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import ExamSession, SessionEvent, ExamAnswer, CandidateAnswer, ExaminationQuestion, Examination, User
 from routers.authentication import get_current_user, require_role
-
+from pydantic import BaseModel
 router = APIRouter(prefix="/sessions", tags=["Exam Sessions"])
-
+class BrowserEventRequest(BaseModel):
+    event_type: str
+    description: str = ""
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -18,7 +20,44 @@ def own_session(session_id: int, user: User, db: Session):
 
 def add_event(db, session_id, event_type, description):
     db.add(SessionEvent(session_id=session_id, event_type=event_type, description=description))
+@router.post("/{session_id}/events")
+def log_browser_event(
+    session_id: int,
+    event: BrowserEventRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    exam_session = own_session(session_id, user, db)
 
+    if exam_session.status != "in_progress":
+        raise HTTPException(
+            status_code=400,
+            detail="Events can only be logged during an active exam."
+        )
+
+    allowed_events = {
+        "TAB_SWITCH",
+        "FOCUS_LOST",
+        "FOCUS_GAINED",
+        "USER_INTERACTION"
+    }
+
+    if event.event_type not in allowed_events:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid browser event type."
+        )
+
+    add_event(
+        db,
+        session_id,
+        event.event_type,
+        event.description[:500]
+    )
+
+    db.commit()
+
+    return {"message": "Browser event logged successfully"}
 @router.post("/start")
 def start_session(exam_id: int | None = None, user: User = Depends(require_role("candidate")), db: Session = Depends(get_db)):
     active = db.query(ExamSession).filter(ExamSession.user_id == user.id, ExamSession.status.in_(["in_progress", "paused"])).first()
