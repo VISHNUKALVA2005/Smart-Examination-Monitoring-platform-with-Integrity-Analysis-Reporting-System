@@ -1,11 +1,10 @@
-import base64, re
 from pathlib import Path
 import cv2
-import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from database import get_db
+from face_utils import decode_base64_image, detect_face_presence
 from models import RegistrationPhoto, User
 from routers.authentication import require_role
 
@@ -18,23 +17,15 @@ class PhotoPayload(BaseModel):
 
 @router.post("/photo")
 def save_registration_photo(payload: PhotoPayload, user: User = Depends(require_role("candidate")), db: Session = Depends(get_db)):
-    match = re.fullmatch(r"data:image/(jpeg|jpg|png);base64,([A-Za-z0-9+/=]+)", payload.image_data)
-    if not match: raise HTTPException(status_code=400, detail="Send a JPEG or PNG camera image")
     try:
-        raw = base64.b64decode(match.group(2), validate=True)
-        arr = np.frombuffer(raw, dtype=np.uint8)
-        frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-        if frame is None: raise ValueError("Invalid image")
-    except Exception:
-        raise HTTPException(status_code=400, detail="The captured image could not be decoded")
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-    detector = cv2.CascadeClassifier(cascade_path)
-    faces = detector.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(40, 40))
+        frame = decode_base64_image(payload.image_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    presence = detect_face_presence(frame)
     file_path = PHOTO_DIR / f"candidate_{user.id}.jpg"
     if not cv2.imwrite(str(file_path), frame): raise HTTPException(status_code=500, detail="Could not save photo")
     record = db.query(RegistrationPhoto).filter(RegistrationPhoto.user_id == user.id).first()
     if record is None: record = RegistrationPhoto(user_id=user.id, file_path=str(file_path))
-    record.file_path = str(file_path); record.face_detected = len(faces) > 0
+    record.file_path = str(file_path); record.face_detected = presence["face_detected"]
     db.add(record); db.commit()
-    return {"message": "Registration photo saved", "face_detected": bool(len(faces)), "faces_detected": int(len(faces))}
+    return {"message": "Registration photo saved", "face_detected": presence["face_detected"], "faces_detected": presence["faces_detected"]}

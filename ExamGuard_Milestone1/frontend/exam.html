@@ -366,6 +366,22 @@
     <div id="examTimer" class="exam-timer">15:00</div>
 </header>
 
+<!-- Examination monitoring status bar (non-intrusive, read-only) -->
+<div id="examMonitorBar" style="
+    background:#f0f4f1;
+    border-bottom:1px solid #dde8e2;
+    padding:6px max(5vw,24px);
+    display:flex;
+    gap:20px;
+    font-size:11px;
+    color:#526c66;
+    font-family:'Segoe UI',Arial,sans-serif;
+">
+    <span id="monitorPageBadge" title="Browser page monitoring status">🟡 Monitoring starting…</span>
+    <span id="monitorCameraBadge" title="Webcam face presence status (presence check only; not identity verification)">🟡 Camera starting…</span>
+    <span style="color:#a0b0aa;margin-left:auto;font-style:italic;">Monitoring active during examination</span>
+</div>
+
 <main class="exam-main">
 
     <div class="taking-header">

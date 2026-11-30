@@ -28,6 +28,280 @@ let seconds = 0;
 
 let tick = null;
 
+
+/* =====================================================
+   EXAMGUARD – EXAMINATION MONITORING
+   =====================================================
+
+   BROWSER/PAGE-LEVEL MONITORING
+   ──────────────────────────────
+   We track document.visibilitychange (the most reliable
+   cross-browser signal), supplemented by window blur/focus
+   events (for same-tab focus shifts) and the beforeunload /
+   pagehide event (for navigation away).
+
+   NOTE ON pagehide LIMITATIONS:
+   pagehide is not guaranteed to fire in all browsers or in
+   all navigation scenarios (back/forward cache, mobile Safari
+   crash). We therefore use document.visibilitychange as the
+   primary page-leave signal and fall back to window.blur only
+   when the page is still visible.  We do NOT exclusively rely
+   on pagehide or beforeunload for PAGE_LEAVE.
+
+   WEBCAM FACE PRESENCE MONITORING
+   ────────────────────────────────
+   OpenCV Haar Cascade on the backend checks whether a face IS
+   PRESENT in the captured frame. This is face presence
+   detection ONLY – it does NOT perform identity verification
+   or comparison against the registration photo.
+
+   Frames are captured at a controlled interval
+   (WEBCAM_INTERVAL_MS) to avoid excessive CPU and network
+   usage. Camera permission denial is handled gracefully with
+   a warning badge and no further attempts.
+
+   All monitoring events are logged to POST /sessions/{id}/events
+   or POST /sessions/{id}/webcam-check only while the session
+   status is "in_progress". Listeners are attached after the
+   session is confirmed active and torn down on pause, submit,
+   or page unload.
+   ===================================================== */
+
+/* -- Monitoring state -------------------------------- */
+let monitoringActive = false;
+let cameraStream = null;
+let webcamInterval = null;
+let lastInteractionTime = 0;
+let pageHidden = false;
+
+/* -- Monitoring configuration ------------------------ */
+const WEBCAM_INTERVAL_MS  = 20000;  // capture frame every 20 seconds
+const INTERACTION_THROTTLE_MS = 10000; // USER_INTERACTION at most every 10 s
+
+/* -- Hidden video/canvas for webcam capture ---------- */
+let _monitorVideo = null;
+let _monitorCanvas = null;
+
+function _ensureMonitorElements() {
+    if (!_monitorVideo) {
+        _monitorVideo = document.createElement("video");
+        _monitorVideo.setAttribute("autoplay", "");
+        _monitorVideo.setAttribute("playsinline", "");
+        _monitorVideo.setAttribute("muted", "");
+        _monitorVideo.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;";
+        document.body.appendChild(_monitorVideo);
+    }
+    if (!_monitorCanvas) {
+        _monitorCanvas = document.createElement("canvas");
+        _monitorCanvas.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;";
+        document.body.appendChild(_monitorCanvas);
+    }
+}
+
+/* =====================================================
+   MONITORING – LOG EVENT HELPER
+   ===================================================== */
+
+async function logMonitoringEvent(eventType, description) {
+    if (!sessionId || status !== "in_progress") return;
+    try {
+        await call(`/sessions/${sessionId}/events`, "POST", {
+            event_type: eventType,
+            description: description
+        });
+    } catch (_) {
+        // Monitoring errors must never disrupt the exam.
+    }
+}
+
+/* =====================================================
+   MONITORING – BROWSER/PAGE LIFECYCLE LISTENERS
+   ===================================================== */
+
+function handleVisibilityChange() {
+    if (!monitoringActive) return;
+
+    if (document.hidden) {
+        pageHidden = true;
+        logMonitoringEvent("PAGE_LEAVE", "Examination page hidden via visibilitychange");
+        logMonitoringEvent("TAB_SWITCH", "Browser tab switched or page hidden during examination");
+    } else {
+        if (pageHidden) {
+            pageHidden = false;
+            logMonitoringEvent("PAGE_RETURN", "Candidate returned to examination page");
+        }
+        logMonitoringEvent("FOCUS_GAINED", "Examination window regained visibility");
+    }
+}
+
+function handleWindowBlur() {
+    if (!monitoringActive) return;
+    // Only log FOCUS_LOST if the page is still visible (focus moved to another
+    // element or browser UI, not another tab – visibilitychange handles that).
+    if (!document.hidden) {
+        logMonitoringEvent("FOCUS_LOST", "Examination window lost focus");
+    }
+}
+
+function handleWindowFocus() {
+    if (!monitoringActive) return;
+    if (!document.hidden && !pageHidden) {
+        logMonitoringEvent("FOCUS_GAINED", "Examination window regained focus");
+    }
+}
+
+function handlePageHide() {
+    // pagehide fires for navigation / tab close but is not fully reliable.
+    // Log PAGE_LEAVE here as a supplementary signal only if not already hidden.
+    if (monitoringActive && !pageHidden) {
+        pageHidden = true;
+        logMonitoringEvent("PAGE_LEAVE", "Candidate navigated away from examination page (pagehide)");
+    }
+}
+
+function handleUserInteraction() {
+    if (!monitoringActive) return;
+    const now = Date.now();
+    if (now - lastInteractionTime >= INTERACTION_THROTTLE_MS) {
+        lastInteractionTime = now;
+        logMonitoringEvent("USER_INTERACTION", "Candidate interaction detected on examination page");
+    }
+}
+
+function attachMonitoringListeners() {
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleWindowFocus);
+    window.addEventListener("pagehide", handlePageHide);
+    document.addEventListener("click", handleUserInteraction, { passive: true });
+    document.addEventListener("keydown", handleUserInteraction, { passive: true });
+    document.addEventListener("scroll", handleUserInteraction, { passive: true });
+}
+
+function detachMonitoringListeners() {
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    window.removeEventListener("blur", handleWindowBlur);
+    window.removeEventListener("focus", handleWindowFocus);
+    window.removeEventListener("pagehide", handlePageHide);
+    document.removeEventListener("click", handleUserInteraction);
+    document.removeEventListener("keydown", handleUserInteraction);
+    document.removeEventListener("scroll", handleUserInteraction);
+}
+
+/* =====================================================
+   MONITORING – WEBCAM FACE PRESENCE CAPTURE
+   (face presence detection only; not identity verification)
+   ===================================================== */
+
+async function sendWebcamFrame() {
+    if (!monitoringActive || !cameraStream || !sessionId || status !== "in_progress") return;
+
+    const video = _monitorVideo;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    try {
+        const canvas = _monitorCanvas;
+        canvas.width = Math.min(video.videoWidth, 320);
+        canvas.height = Math.min(video.videoHeight, 240);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL("image/jpeg", 0.6);
+
+        await call(`/sessions/${sessionId}/webcam-check`, "POST", {
+            image_data: imageData
+        });
+    } catch (_) {
+        // Webcam monitoring errors must never disrupt the exam.
+    }
+}
+
+async function startWebcamMonitoring() {
+    _ensureMonitorElements();
+    _updateMonitorBadge("camera", "⏳", "Requesting camera...", "#a0763a");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        _updateMonitorBadge("camera", "⚠️", "Camera unavailable", "#a0763a");
+        return;
+    }
+
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: "user" },
+            audio: false
+        });
+
+        _monitorVideo.srcObject = cameraStream;
+        await new Promise((resolve, reject) => {
+            _monitorVideo.onloadedmetadata = resolve;
+            _monitorVideo.onerror = reject;
+        });
+        await _monitorVideo.play();
+
+        _updateMonitorBadge("camera", "🟢", "Camera active", "#2a7a4e");
+
+        // Initial frame capture after a short warm-up delay, then at interval.
+        setTimeout(sendWebcamFrame, 2000);
+        webcamInterval = setInterval(sendWebcamFrame, WEBCAM_INTERVAL_MS);
+
+    } catch (err) {
+        // Camera denied or unavailable – exam continues normally.
+        cameraStream = null;
+        const isDenied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+        const msg = isDenied ? "Camera denied – monitoring disabled" : "Camera unavailable";
+        _updateMonitorBadge("camera", "⚠️", msg, "#a0763a");
+    }
+}
+
+function stopWebcamMonitoring() {
+    if (webcamInterval) {
+        clearInterval(webcamInterval);
+        webcamInterval = null;
+    }
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+    }
+    if (_monitorVideo) {
+        _monitorVideo.srcObject = null;
+    }
+    _updateMonitorBadge("camera", "⬜", "Camera stopped", "#71827d");
+}
+
+/* =====================================================
+   MONITORING – STATUS BADGE HELPER
+   ===================================================== */
+
+function _updateMonitorBadge(type, icon, text, color) {
+    const badgeId = type === "camera" ? "monitorCameraBadge" : "monitorPageBadge";
+    const badge = document.getElementById(badgeId);
+    if (badge) {
+        badge.textContent = `${icon} ${text}`;
+        badge.style.color = color || "#173D40";
+    }
+}
+
+/* =====================================================
+   MONITORING – START / STOP
+   ===================================================== */
+
+function startMonitoring() {
+    if (monitoringActive) return;
+    monitoringActive = true;
+    pageHidden = document.hidden;
+    lastInteractionTime = 0;
+    attachMonitoringListeners();
+    startWebcamMonitoring();
+    _updateMonitorBadge("page", "🟢", "Page monitored", "#2a7a4e");
+}
+
+function stopMonitoring() {
+    if (!monitoringActive) return;
+    monitoringActive = false;
+    detachMonitoringListeners();
+    stopWebcamMonitoring();
+    _updateMonitorBadge("page", "⬜", "Monitoring stopped", "#71827d");
+}
+
 let answers = {};
 let markedQuestions = new Set();
 
@@ -237,6 +511,7 @@ async function restoreExam() {
             } else {
 
                 runTimer();
+                startMonitoring();
             }
         }
 
@@ -745,6 +1020,7 @@ async function pauseExam() {
         status = "paused";
 
         clearInterval(tick);
+        stopMonitoring();
 
         renderQuestion();
 
@@ -775,6 +1051,7 @@ async function resumeExam() {
         renderQuestion();
 
         runTimer();
+        startMonitoring();
 
         say("Examination resumed.");
 
@@ -826,6 +1103,7 @@ async function submitExam(autoSubmit = false) {
         }
 
         clearInterval(tick);
+        stopMonitoring();
 
         const result = await call(
             `/sessions/${sessionId}/submit`,

@@ -6,6 +6,7 @@ from routers.sessions import router as sessions_router
 from routers.photos import router as photos_router
 from routers.exams import router as exams_router
 from routers.examinations import router as examinations_router
+from routers.detection import router as detection_router
 import models  # noqa: F401 - registers all SQLAlchemy models before create_all
 
 Base.metadata.create_all(bind=engine)
@@ -16,6 +17,7 @@ app.include_router(sessions_router)
 app.include_router(photos_router)
 app.include_router(exams_router)
 app.include_router(examinations_router)
+app.include_router(detection_router)
 
 @app.get("/")
 def root(): return {"message": "ExamGuard Milestone 1 API is running", "docs": "/docs"}

@@ -7,6 +7,9 @@ This demo uses **FastAPI + SQLite**. The project description lists FastAPI in it
 - SQLite persistence for users, registration photos, examination sessions, lifecycle events and MCQ answers.
 - Registration photo capture and a one-time OpenCV face-presence check (not face recognition or liveness detection).
 - Candidate session lifecycle: start, pause, resume and submit.
+- Browser activity and sampled webcam face-presence events during active exams; face checks do not verify identity.
+- Configurable rule-based suspicious-event detection for tab switches, focus loss, leaving the exam page, face absence, inactivity and repeated triggered rules.
+- Administrator threshold/severity configuration and invigilator suspicious-event review.
 - A 10-question Computer Science/IT MCQ sample examination, 15-minute browser timer, answer autosave and score on submission.
 - Faker-based synthetic session log generator.
 - Interactive API documentation at `/docs`.
@@ -88,6 +91,11 @@ python generate_synthetic_logs.py --count 50 --output synthetic_session_logs.csv
 | POST | `/sessions/{id}/resume` | Resume |
 | POST | `/sessions/{id}/submit` | Submit and calculate demo score |
 | GET | `/sessions/mine` | Candidate session history |
+| GET/PUT | `/detection/thresholds` | Read or update detection thresholds (administrator updates) |
+| GET | `/detection/events` | List suspicious-event alerts for staff review |
+| POST | `/detection/sessions/{id}/evaluate` | Evaluate a session's recorded events |
+
+Thresholds can be updated from the Administrator Dashboard. Rule results are monitoring alerts for review, not proof of misconduct. The current backend uses SQLite as configured in `backend/database.py`; it does not use PostgreSQL.
 
 ## Data locations
 - SQLite database: `backend/examguard.db` (created automatically).
@@ -95,7 +103,7 @@ python generate_synthetic_logs.py --count 50 --output synthetic_session_logs.csv
 - Synthetic CSV: generated in `backend/`.
 
 ## Scope note
-Continuous face monitoring, browser/tab surveillance, suspicious-event detection, integrity scoring, AI reports and full staff dashboards are later-stage features and are not claimed as implemented here. This is a local academic demo, not a production exam service.
+Integrity scoring, AI reports and a full live examination-monitoring console remain outside this milestone. Webcam monitoring samples face presence at intervals; it does not perform identity verification. This is a local academic demo, not a production exam service.
 
 
 ## Frontend account creation (local mentor demo)

@@ -2,13 +2,20 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
+from face_utils import decode_base64_image, detect_face_presence
 from models import ExamSession, SessionEvent, ExamAnswer, CandidateAnswer, ExaminationQuestion, Examination, User
 from routers.authentication import get_current_user, require_role
-from pydantic import BaseModel
+from routers.detection import safe_evaluate_session
+from schemas import WebcamCheckResponse
+from pydantic import BaseModel, Field
 router = APIRouter(prefix="/sessions", tags=["Exam Sessions"])
 class BrowserEventRequest(BaseModel):
     event_type: str
     description: str = ""
+
+
+class WebcamFrameRequest(BaseModel):
+    image_data: str = Field(min_length=50, max_length=5_000_000)
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -39,7 +46,11 @@ def log_browser_event(
         "TAB_SWITCH",
         "FOCUS_LOST",
         "FOCUS_GAINED",
-        "USER_INTERACTION"
+        "USER_INTERACTION",
+        "PAGE_LEAVE",
+        "PAGE_RETURN",
+        "FACE_DETECTED",
+        "FACE_ABSENT",
     }
 
     if event.event_type not in allowed_events:
@@ -56,8 +67,54 @@ def log_browser_event(
     )
 
     db.commit()
+    safe_evaluate_session(db, exam_session)
 
     return {"message": "Browser event logged successfully"}
+
+
+@router.post("/{session_id}/webcam-check", response_model=WebcamCheckResponse)
+def process_webcam_frame(
+    session_id: int,
+    payload: WebcamFrameRequest,
+    user: User = Depends(require_role("candidate")),
+    db: Session = Depends(get_db),
+):
+    """Run OpenCV face presence detection (not identity verification) on a frame."""
+    exam_session = own_session(session_id, user, db)
+
+    if exam_session.status != "in_progress":
+        raise HTTPException(
+            status_code=400,
+            detail="Webcam monitoring frames can only be processed during an active exam.",
+        )
+
+    try:
+        frame = decode_base64_image(payload.image_data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    presence = detect_face_presence(frame)
+    face_detected = presence["face_detected"]
+    faces_detected = presence["faces_detected"]
+
+    event_type = "FACE_DETECTED" if face_detected else "FACE_ABSENT"
+    description = (
+        f"Face presence detected during examination ({faces_detected} face(s); presence check only)"
+        if face_detected
+        else "No face presence detected in webcam frame during examination"
+    )
+
+    add_event(db, session_id, event_type, description)
+    db.commit()
+    safe_evaluate_session(db, exam_session)
+
+    return WebcamCheckResponse(
+        event_type=event_type,
+        face_detected=face_detected,
+        faces_detected=faces_detected,
+        detection_method=presence["detection_method"],
+        note="OpenCV Haar Cascade checks face presence only; it does not verify candidate identity.",
+    )
 @router.post("/start")
 def start_session(exam_id: int | None = None, user: User = Depends(require_role("candidate")), db: Session = Depends(get_db)):
     active = db.query(ExamSession).filter(ExamSession.user_id == user.id, ExamSession.status.in_(["in_progress", "paused"])).first()
@@ -134,6 +191,7 @@ def submit_session(
     )
 
     db.commit()
+    safe_evaluate_session(db, rec, evaluated_at=rec.submitted_at)
 
     return {
         "id": rec.id,

@@ -1,4 +1,4 @@
-from sqlalchemy import String, Integer, DateTime, ForeignKey, Text
+from sqlalchemy import String, Integer, Float, DateTime, ForeignKey, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 from database import Base
@@ -103,4 +103,66 @@ class PasswordResetOTP(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow
     )
+
+
+class DetectionConfig(Base):
+    __tablename__ = "detection_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    tab_switch_medium: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    tab_switch_high: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    tab_switch_medium_severity: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    tab_switch_high_severity: Mapped[str] = mapped_column(String(20), default="high", nullable=False)
+
+    focus_loss_medium: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    focus_loss_high: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    focus_loss_duration_medium_sec: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    focus_loss_duration_high_sec: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    focus_loss_medium_severity: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    focus_loss_high_severity: Mapped[str] = mapped_column(String(20), default="high", nullable=False)
+
+    page_leave_low: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    page_leave_high: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    page_leave_duration_medium_sec: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    page_leave_duration_high_sec: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    page_leave_low_severity: Mapped[str] = mapped_column(String(20), default="low", nullable=False)
+    page_leave_medium_severity: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    page_leave_high_severity: Mapped[str] = mapped_column(String(20), default="high", nullable=False)
+
+    face_absence_medium_sec: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    face_absence_high_sec: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    face_absence_medium_severity: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    face_absence_high_severity: Mapped[str] = mapped_column(String(20), default="high", nullable=False)
+
+    inactivity_low_sec: Mapped[int] = mapped_column(Integer, default=60, nullable=False)
+    inactivity_medium_sec: Mapped[int] = mapped_column(Integer, default=180, nullable=False)
+    inactivity_low_severity: Mapped[str] = mapped_column(String(20), default="low", nullable=False)
+    inactivity_medium_severity: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+
+    repeated_suspicious_medium: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    repeated_suspicious_high: Mapped[int] = mapped_column(Integer, default=4, nullable=False)
+    repeated_suspicious_medium_severity: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    repeated_suspicious_high_severity: Mapped[str] = mapped_column(String(20), default="high", nullable=False)
+
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
+class SuspiciousEvent(Base):
+    __tablename__ = "suspicious_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
+    examination_id: Mapped[int | None] = mapped_column(ForeignKey("examinations.id"), index=True, nullable=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("exam_sessions.id"), index=True, nullable=False)
+    rule_code: Mapped[str] = mapped_column(String(80), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    observed_value: Mapped[float] = mapped_column(Float, nullable=False)
+    threshold_value: Mapped[float] = mapped_column(Float, nullable=False)
+    metric_unit: Mapped[str] = mapped_column(String(20), nullable=False)
+    severity: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    explanation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    dedup_key: Mapped[str] = mapped_column(String(160), unique=True, index=True, nullable=False)
+    detected_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+
 

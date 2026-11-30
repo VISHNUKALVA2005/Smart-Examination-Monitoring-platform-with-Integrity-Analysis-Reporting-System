@@ -267,19 +267,29 @@ h2 {
 
     </section>
 
-    <!-- Suspicious Activity Placeholder -->
+    <!-- Suspicious Activity Review -->
 
-    <section class="staff-card placeholder-card">
+    <section class="staff-card">
 
-        <h2>Suspicious Activity Review</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div>
+                <h2 style="margin:0 0 4px;">Suspicious Activity Review</h2>
+                <p class="muted" style="margin:0;">Flagged examination events detected by the rule-based monitoring engine.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="filterSeverity" style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;background:white;color:#173d40;">
+                    <option value="">All Severities</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+                <button id="refreshAlerts" type="button" style="background:#1d7775;color:white;border:0;border-radius:7px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px;">Refresh</button>
+            </div>
+        </div>
 
-        <p class="muted">
-            Review flagged examination events and integrity reports.
-        </p>
-
-        <span class="placeholder-label">
-            COMING SOON
-        </span>
+        <div id="alertsContainer">
+            <p class="muted">Loading suspicious activity alerts…</p>
+        </div>
 
     </section>
 
@@ -335,6 +345,84 @@ async function request(path) {
 
     return data;
 }
+
+// ── Suspicious Activity Alerts ──────────────────────────────────────────────
+
+const SEVERITY_STYLES = {
+    high:   { bg: '#fff0f0', border: '#f5c6c6', badge: '#c0392b', label: 'HIGH' },
+    medium: { bg: '#fffbf0', border: '#f5e4b0', badge: '#d68910', label: 'MEDIUM' },
+    low:    { bg: '#f0f8ff', border: '#b8d8f0', badge: '#1a6fa8', label: 'LOW' }
+};
+
+function formatAlertCard(ev) {
+    const s = SEVERITY_STYLES[ev.severity] || SEVERITY_STYLES.low;
+    const detectedAt = ev.detected_at
+        ? new Date(ev.detected_at.endsWith('Z') ? ev.detected_at : ev.detected_at + 'Z')
+              .toLocaleString()
+        : '—';
+    const student = ev.student_name
+        ? `${safe(ev.student_name)} &lt;${safe(ev.student_email || '')}&gt;`
+        : `Student #${ev.student_id ?? '—'}`;
+    const observed = ev.observed_value != null
+        ? `${ev.observed_value} ${safe(ev.metric_unit || '')}`
+        : '—';
+    const threshold = ev.threshold_value != null
+        ? `${ev.threshold_value} ${safe(ev.metric_unit || '')}`
+        : '—';
+    return `
+        <div style="
+            background:${s.bg};
+            border:1px solid ${s.border};
+            border-radius:11px;
+            padding:16px 18px;
+            margin-bottom:12px;
+        ">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span style="
+                        background:${s.badge};
+                        color:white;
+                        font-size:10px;
+                        font-weight:800;
+                        letter-spacing:1px;
+                        padding:3px 9px;
+                        border-radius:20px;
+                    ">${s.label}</span>
+                    <strong style="font-size:14px;">${safe(ev.rule_code || ev.event_type || 'UNKNOWN')}</strong>
+                </div>
+                <span style="font-size:12px;color:#71827d;">${detectedAt}</span>
+            </div>
+            <div style="margin-top:10px;font-size:13px;color:#2b4c4f;line-height:1.6;">
+                <div><b>Student:</b> ${student}</div>
+                <div><b>Session ID:</b> ${ev.session_id ?? '—'} &nbsp;|&nbsp; <b>Exam ID:</b> ${ev.examination_id ?? '—'}</div>
+                ${ev.exam_title ? `<div><b>Exam:</b> ${safe(ev.exam_title)}</div>` : ''}
+                <div><b>Observed:</b> ${observed} &nbsp;|&nbsp; <b>Threshold:</b> ${threshold}</div>
+                ${ev.explanation ? `<div style="margin-top:6px;color:#526c66;font-style:italic;">${safe(ev.explanation)}</div>` : ''}
+            </div>
+        </div>
+    `;
+}
+
+async function loadAlerts() {
+    const container = $('alertsContainer');
+    const severity  = $('filterSeverity').value;
+    container.innerHTML = '<p class="muted">Loading suspicious activity alerts…</p>';
+    try {
+        const qs  = severity ? `?severity=${encodeURIComponent(severity)}` : '';
+        const data = await request('/detection/events' + qs);
+        const events = Array.isArray(data) ? data : (data.events || []);
+        if (!events.length) {
+            container.innerHTML = '<p class="muted">No suspicious activity alerts found for the selected filter.</p>';
+            return;
+        }
+        container.innerHTML = events.map(formatAlertCard).join('');
+    } catch (err) {
+        container.innerHTML = `<p style="color:#c0392b;font-size:13px;">Failed to load alerts: ${safe(err.message)}</p>`;
+    }
+}
+
+$('filterSeverity').addEventListener('change', loadAlerts);
+$('refreshAlerts').addEventListener('click', loadAlerts);
 
 // Open separate examination creation page.
 
@@ -415,6 +503,7 @@ if (!token) {
 } else {
 
     loadExaminations();
+    loadAlerts();
 
 }
 </script>
