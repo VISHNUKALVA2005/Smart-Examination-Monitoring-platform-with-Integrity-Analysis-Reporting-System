@@ -1,0 +1,505 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administrator Dashboard | ExamGuard</title>
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+:root{
+ --ink:#173d40;
+ --teal:#1d7775;
+ --paper:#f7f8f4;
+ --muted:#71827d;
+ --line:#e3eae5;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:var(--paper);
+ color:var(--ink);
+ font-family:'DM Sans','Segoe UI',Arial,sans-serif;
+}
+.topbar{
+ background:#103b42;
+ color:white;
+ padding:17px max(5vw,24px);
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ min-height:70px;
+}
+.brand{
+ font-size:23px;
+ font-weight:800;
+}
+.topbar button{
+ background:#24545a;
+ color:white;
+ border:0;
+ border-radius:9px;
+ padding:11px 17px;
+ font-weight:700;
+ cursor:pointer;
+}
+.admin{
+ max-width:1100px;
+ margin:34px auto;
+ padding:0 24px;
+}
+.welcome{margin-bottom:24px}
+.eyebrow{
+ color:var(--teal);
+ font-size:11px;
+ font-weight:800;
+ letter-spacing:1.8px;
+}
+h1{font-size:30px;margin:0 0 8px}
+h2{font-size:19px;margin:0 0 9px}
+.muted{color:var(--muted);line-height:1.65}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:16px;
+}
+.panel{
+ background:white;
+ padding:23px;
+ border:1px solid var(--line);
+ border-radius:16px;
+ margin:18px 0;
+ box-shadow:0 8px 24px rgba(16,59,66,.045);
+}
+.panel p{
+ color:var(--muted);
+ font-size:14px;
+ line-height:1.7;
+}
+.panel a{
+ display:inline-block;
+ color:var(--teal);
+ font-weight:700;
+ text-decoration:none;
+ margin:7px 16px 7px 0;
+}
+.panel a:hover{text-decoration:underline}
+.stat-label{
+ font-size:12px;
+ color:var(--muted);
+ font-weight:700;
+ text-transform:uppercase;
+ letter-spacing:.8px;
+}
+.stat-value{
+ font-size:24px;
+ font-weight:800;
+ color:var(--ink);
+ margin-top:10px;
+}
+.action-link{
+ display:inline-block;
+ background:var(--teal);
+ color:white!important;
+ padding:12px 16px;
+ border-radius:9px;
+ text-decoration:none!important;
+}
+.footer{
+ text-align:center;
+ padding:22px;
+ color:#87958f;
+ font-size:12px;
+}
+@media(max-width:760px){
+ .grid{grid-template-columns:1fr}
+ .admin{padding:0 15px;margin:23px auto}
+ h1{font-size:25px}
+}
+
+.analytics-dashboard-section{margin:24px 0;padding:22px;background:#fff;border:1px solid #e1e9e6;border-radius:14px;box-shadow:0 4px 18px rgba(20,55,50,.05)}
+.analytics-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.analytics-heading h2{margin:0 0 5px;color:#173d40}
+.analytics-heading button{background:#1d7775;color:#fff;border:0;border-radius:7px;padding:9px 14px;font-weight:700;cursor:pointer}
+.analytics-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
+.analytics-kpi{padding:13px;border:1px solid #e2ebe7;border-radius:9px;background:#fbfdfc;display:flex;flex-direction:column;gap:6px}
+.analytics-kpi span{font-size:12px;color:#60736d}.analytics-kpi strong{font-size:21px;color:#173d40}
+.analytics-chart-grid,.analytics-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:15px}
+.analytics-chart{min-width:0;padding:14px;border:1px solid #e2ebe7;border-radius:10px;background:#fff}
+.analytics-chart h3{margin:0 0 10px;font-size:15px;color:#173d40}
+.analytics-chart img{display:block;width:100%;height:auto;border-radius:6px}
+.analytics-status{padding:10px 12px;border-radius:8px;margin:12px 0;font-size:13px}
+.analytics-note{font-size:12px;line-height:1.5}
+.analytics-table{width:100%;border-collapse:collapse;font-size:12px}
+.analytics-table th,.analytics-table td{padding:8px;border-bottom:1px solid #edf1ef;text-align:left}
+.analytics-table th{color:#42615a}
+.risk-badge{display:inline-block;border-radius:15px;padding:3px 8px;font-weight:700}
+.risk-low{background:#e8f7ee;color:#187443}.risk-medium{background:#fff6df;color:#9a6700}.risk-high{background:#fdecec;color:#b42318}
+
+</style>
+    <script src="js/config.js"></script>
+</head>
+
+<body>
+
+<header class="topbar">
+
+ <div class="brand">
+  ExamGuard
+  <span style="color:#8ed6c5">· Administrator</span>
+ </div>
+
+ <button id="logout">Log out</button>
+
+</header>
+
+<main class="admin">
+
+<section class="welcome">
+ <p class="eyebrow">ADMINISTRATOR PORTAL</p>
+ <h1>Platform Overview</h1>
+ <p class="muted">
+ Manage platform access and oversee examination activity.
+ </p>
+</section>
+
+<section class="grid">
+
+ <div class="panel">
+  <div class="stat-label">Account management</div>
+  <div class="stat-value">Users</div>
+
+  <p>
+   Create candidate, invigilator and administrator demo accounts.
+  </p>
+
+  <a class="action-link" href="register.html">
+   Create account →
+  </a>
+ </div>
+
+ <div class="panel">
+  <div class="stat-label">Examination management</div>
+  <div class="stat-value">Exams</div>
+
+  <p>
+   Open the invigilator workspace to create and publish examinations.
+  </p>
+
+  <a class="action-link" href="invigilator-dashboard.html">
+   Manage exams →
+  </a>
+ </div>
+
+ <div class="panel">
+  <div class="stat-label">Candidate workspace</div>
+  <div class="stat-value">Sessions</div>
+
+  <p>
+   Candidate examination attempts and submission results are available
+   in the current demo workflow.
+  </p>
+
+  <a class="action-link" href="candidate-dashboard.html">
+   Candidate view →
+  </a>
+ </div>
+
+</section>
+
+<section class="panel" id="thresholdPanel">
+
+ <h2>Detection Threshold Configuration</h2>
+
+ <p>
+  Adjust the rule-based suspicious-event detection thresholds without changing source code.
+  Changes apply immediately to all future evaluations.
+ </p>
+
+ <div id="thresholdMsg" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;"></div>
+
+ <form id="thresholdForm" style="display:none;">
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px 20px;margin-bottom:18px;">
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Tab-switch: Medium threshold
+    <input type="number" name="tab_switch_medium" min="0" max="1000" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Tab-switch: High threshold
+    <input type="number" name="tab_switch_high" min="0" max="1000" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Focus-loss count: Medium threshold
+    <input type="number" name="focus_loss_medium" min="0" max="1000" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Focus-loss count: High threshold
+    <input type="number" name="focus_loss_high" min="0" max="1000" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Focus-lost duration: Medium (sec)
+    <input type="number" name="focus_loss_duration_medium_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Focus-lost duration: High (sec)
+    <input type="number" name="focus_loss_duration_high_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Face-absence duration: Medium (sec)
+    <input type="number" name="face_absence_medium_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Face-absence duration: High (sec)
+    <input type="number" name="face_absence_high_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Page-leave count: Low threshold
+    <input type="number" name="page_leave_low" min="0" max="1000" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Page-leave count: High threshold
+    <input type="number" name="page_leave_high" min="0" max="1000" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Page-leave duration: Medium (sec)
+    <input type="number" name="page_leave_duration_medium_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Page-leave duration: High (sec)
+    <input type="number" name="page_leave_duration_high_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Inactivity: Low threshold (sec)
+    <input type="number" name="inactivity_low_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Inactivity: Medium threshold (sec)
+    <input type="number" name="inactivity_medium_sec" min="0" max="86400" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Repeated suspicious events: Medium
+    <input type="number" name="repeated_suspicious_medium" min="0" max="100" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+   <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">
+    Repeated suspicious events: High
+    <input type="number" name="repeated_suspicious_high" min="0" max="100" step="1" required
+     style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;width:100%;">
+   </label>
+
+  </div>
+
+  <details style="margin-bottom:18px;">
+   <summary style="cursor:pointer;font-size:14px;font-weight:700;color:#173d40;">Severity levels</summary>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px 20px;margin-top:14px;">
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Tab-switch medium severity
+     <select name="tab_switch_medium_severity" required><option>low</option><option selected>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Tab-switch high severity
+     <select name="tab_switch_high_severity" required><option>low</option><option>medium</option><option selected>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Focus-loss medium severity
+     <select name="focus_loss_medium_severity" required><option>low</option><option selected>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Focus-loss high severity
+     <select name="focus_loss_high_severity" required><option>low</option><option>medium</option><option selected>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Page-leave low severity
+     <select name="page_leave_low_severity" required><option selected>low</option><option>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Page-leave medium severity
+     <select name="page_leave_medium_severity" required><option>low</option><option selected>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Page-leave high severity
+     <select name="page_leave_high_severity" required><option>low</option><option>medium</option><option selected>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Face-absence medium severity
+     <select name="face_absence_medium_severity" required><option>low</option><option selected>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Face-absence high severity
+     <select name="face_absence_high_severity" required><option>low</option><option>medium</option><option selected>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Inactivity low severity
+     <select name="inactivity_low_severity" required><option selected>low</option><option>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Inactivity medium severity
+     <select name="inactivity_medium_severity" required><option>low</option><option selected>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Repeated activity medium severity
+     <select name="repeated_suspicious_medium_severity" required><option>low</option><option selected>medium</option><option>high</option></select>
+    </label>
+    <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#173d40;">Repeated activity high severity
+     <select name="repeated_suspicious_high_severity" required><option>low</option><option>medium</option><option selected>high</option></select>
+    </label>
+   </div>
+  </details>
+
+  <button type="submit"
+   style="background:#1d7775;color:white;border:0;border-radius:9px;padding:11px 20px;font-weight:700;cursor:pointer;font-size:14px;">
+   Save Thresholds
+  </button>
+
+ </form>
+
+ <div id="thresholdLoading" style="color:#71827d;font-size:13px;">Loading current thresholds…</div>
+
+</section>
+
+<section class="panel">
+
+ <h2>Platform governance</h2>
+
+ <p>
+ This administrator dashboard provides navigation to the demo's
+ current account and examination workflows. Advanced user
+ administration, integrity analytics and report management
+ can be added in later milestones.
+ </p>
+
+ <a href="register.html">Create another account →</a>
+
+ <a href="invigilator-dashboard.html">
+  Open examination management →
+ </a>
+
+</section>
+
+
+
+
+</main>
+
+<footer class="footer">
+ © 2026 ExamGuard. All rights reserved.
+</footer>
+
+<script>
+const token=localStorage.getItem("examguard_access_token");
+
+if(!token){
+ location.href="login.html";
+}
+
+document.getElementById("logout").onclick=()=>{
+
+ localStorage.removeItem("examguard_access_token");
+ localStorage.removeItem("examguard_user");
+
+ location.href="login.html";
+
+};
+
+// ── Detection Threshold Configuration ──────────────────────────────────────
+
+const API = (window.EXAMGUARD_API_BASE || "http://127.0.0.1:8000");
+const headers = {
+ "Authorization": "Bearer " + token,
+ "Content-Type": "application/json"
+};
+
+const THRESHOLD_FIELDS = [
+ "tab_switch_medium","tab_switch_high",
+ "focus_loss_medium","focus_loss_high",
+ "focus_loss_duration_medium_sec","focus_loss_duration_high_sec",
+ "face_absence_medium_sec","face_absence_high_sec",
+ "page_leave_low","page_leave_high",
+ "page_leave_duration_medium_sec","page_leave_duration_high_sec",
+ "inactivity_low_sec","inactivity_medium_sec",
+ "repeated_suspicious_medium","repeated_suspicious_high",
+ "tab_switch_medium_severity","tab_switch_high_severity",
+ "focus_loss_medium_severity","focus_loss_high_severity",
+ "page_leave_low_severity","page_leave_medium_severity","page_leave_high_severity",
+ "face_absence_medium_severity","face_absence_high_severity",
+ "inactivity_low_severity","inactivity_medium_severity",
+ "repeated_suspicious_medium_severity","repeated_suspicious_high_severity"
+];
+
+function showThresholdMsg(text, isError) {
+ const el = document.getElementById("thresholdMsg");
+ el.style.display = "block";
+ el.style.background = isError ? "#fff0f0" : "#f0fff4";
+ el.style.color = isError ? "#c0392b" : "#1a6035";
+ el.style.border = "1px solid " + (isError ? "#f5c6c6" : "#9fd9b8");
+ el.textContent = text;
+ setTimeout(function(){ el.style.display = "none"; }, 5000);
+}
+
+async function loadThresholds() {
+ const loading = document.getElementById("thresholdLoading");
+ const form = document.getElementById("thresholdForm");
+ try {
+  const resp = await fetch(API + "/detection/thresholds", { headers: headers });
+  if (!resp.ok) { loading.textContent = "Could not load thresholds (admin access required)."; return; }
+  const data = await resp.json();
+  THRESHOLD_FIELDS.forEach(function(name) {
+   const inp = form.elements[name];
+   if (inp && data[name] != null) inp.value = data[name];
+  });
+  loading.style.display = "none";
+  form.style.display = "block";
+ } catch(e) {
+  loading.textContent = "Error loading thresholds: " + e.message;
+ }
+}
+
+document.getElementById("thresholdForm").addEventListener("submit", async function(e) {
+ e.preventDefault();
+ const payload = {};
+ const form = this;
+ THRESHOLD_FIELDS.forEach(function(name) {
+  const input = form.elements[name];
+  if (!input) return;
+  payload[name] = input.type === "number" ? Number(input.value) : input.value;
+ });
+ try {
+  const resp = await fetch(API + "/detection/thresholds", {
+   method: "PUT",
+   headers: headers,
+   body: JSON.stringify(payload)
+  });
+  const data = await resp.json();
+  if (!resp.ok) { showThresholdMsg(data.detail || "Save failed.", true); return; }
+  showThresholdMsg("Thresholds saved successfully.", false);
+ } catch(e) {
+  showThresholdMsg("Error saving thresholds: " + e.message, true);
+ }
+});
+
+if (token) { loadThresholds(); }
+</script>
+
+<script src="js/admin-analytics.js"></script>
+</body>
+</html>

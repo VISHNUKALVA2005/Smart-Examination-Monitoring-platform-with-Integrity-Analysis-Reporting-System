@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage Examination | ExamGuard</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f8f4;color:#173d40;font-family:'DM Sans','Segoe UI',Arial,sans-serif}
+header{background:#103b42;color:#fff;padding:17px max(5vw,24px);display:flex;justify-content:space-between;align-items:center}
+header a,header button{color:#fff;background:#24545a;border:0;border-radius:8px;padding:10px 14px;text-decoration:none;cursor:pointer}
+main{max-width:950px;margin:32px auto;padding:0 18px 60px}.card{background:#fff;border:1px solid #e3eae5;border-radius:14px;padding:22px;margin:18px 0}
+h1{margin:0 0 8px}h2{font-size:19px}.muted{color:#71827d;font-size:13px;line-height:1.6}
+label{display:block;font-size:13px;font-weight:700;margin:13px 0 6px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #d5e1de;border-radius:7px;font:inherit;color:#173d40}
+textarea{min-height:80px}.qcard{border:1px solid #dce8e4;border-radius:10px;padding:16px;margin:14px 0;background:#fcfefd}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:8px;padding:11px 16px;cursor:pointer;font-weight:700}
+.primary{background:#17675c;color:#fff}.secondary{background:#e5f2ef;color:#17675c}.danger{background:#fff0ef;color:#b42318}
+#message{display:none;padding:12px;border-radius:8px;margin:12px 0}#message.success{display:block;background:#e5f6ec;color:#176b3a}#message.error{display:block;background:#fff0ef;color:#b42318}
+#lockNotice{display:none;background:#fff8e7;border:1px solid #efd99b;padding:14px;border-radius:9px;color:#795b13;margin:15px 0}
+@media(max-width:650px){.grid{grid-template-columns:1fr}header{padding:14px;gap:10px;flex-wrap:wrap}.card{padding:16px}}
+</style>
+    <script src="js/config.js"></script>
+</head>
+<body>
+<header><strong>ExamGuard · Manage Examination</strong><div><a href="invigilator-dashboard.html">Dashboard</a> <button onclick="logout()">Log out</button></div></header>
+<main>
+  <h1 id="pageTitle">Loading examination…</h1>
+  <p class="muted">Review the published examination, its questions and correct answers. Changes are saved to the database.</p>
+  <div id="message"></div><div id="lockNotice"></div>
+  <form id="examForm">
+    <section class="card">
+      <h2>Examination details</h2>
+      <label for="title">Title</label><input id="title" required minlength="3" maxlength="200">
+      <label for="description">Description</label><textarea id="description"></textarea>
+      <label for="duration">Duration (minutes)</label><input id="duration" type="number" min="1" max="180" required>
+    </section>
+    <section class="card">
+      <h2>Questions and correct answers</h2>
+      <div id="questions"></div>
+      <button class="btn secondary" type="button" id="addQuestion">+ Add question</button>
+    </section>
+    <button class="btn primary" id="saveButton" type="submit">Save examination changes</button>
+  </form>
+</main>
+<script>
+const API=(window.EXAMGUARD_API_BASE || "http://127.0.0.1:8000");
+const token=localStorage.getItem("examguard_access_token");
+const examId=new URLSearchParams(location.search).get("id");
+const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+const $=id=>document.getElementById(id);
+let examData=null;
+function logout(){localStorage.removeItem("examguard_access_token");localStorage.removeItem("examguard_user");location.href="login.html";}
+function showMessage(text,type){$("message").textContent=text;$("message").className=type;}
+async function request(path,options={}){const r=await fetch(API+path,{...options,headers:{...headers,...(options.headers||{})}});let d={};try{d=await r.json()}catch(_){}if(!r.ok)throw new Error(d.detail||"Request failed");return d;}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function addQuestion(q={}) {
+ const n=$("questions").children.length+1;
+ const opts=q.options||{};
+ const card=document.createElement("div");card.className="qcard";card.dataset.id=q.id||"";
+ card.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><strong class="qtitle">Question ${n}</strong><button type="button" class="btn danger remove">Remove</button></div>
+ <label>Question</label><textarea class="question" required minlength="5">${escapeHtml(q.question_text||"")}</textarea>
+ <div class="grid">${["A","B","C","D"].map(x=>`<div><label>Option ${x}</label><input class="option-${x}" required value="${escapeHtml(opts[x]||"")}"></div>`).join("")}</div>
+ <label>Correct answer</label><select class="correct">${["A","B","C","D"].map(x=>`<option value="${x}" ${q.correct_option===x?"selected":""}>Option ${x}</option>`).join("")}</select>`;
+ card.querySelector(".remove").onclick=()=>{if($("questions").children.length<=1){showMessage("At least one question is required.","error");return;}card.remove();renumber();};
+ $("questions").appendChild(card);renumber();
+}
+function renumber(){[...$("questions").children].forEach((c,i)=>c.querySelector(".qtitle").textContent="Question "+(i+1));}
+async function load(){
+ if(!token){location.href="login.html";return;}
+ if(!examId){showMessage("No examination ID was provided.","error");return;}
+ try{
+  examData=await request(`/examinations/${examId}/manage`);
+  $("pageTitle").textContent=examData.title;
+  $("title").value=examData.title;$("description").value=examData.description||"";$("duration").value=examData.duration_minutes;
+  examData.questions.forEach(addQuestion);
+  if(!examData.can_edit){
+   $("lockNotice").style.display="block";
+   $("lockNotice").textContent=`Editing is locked because ${examData.session_count} candidate session(s) have already been created. You can still review all questions and correct answers.`;
+   $("examForm").querySelectorAll("input,textarea,select,button").forEach(x=>x.disabled=true);
+  }
+ }catch(e){showMessage(e.message,"error");$("examForm").style.display="none";}
+}
+$("addQuestion").onclick=()=>{if($("questions").children.length>=50){showMessage("Maximum 50 questions allowed.","error");return;}addQuestion();};
+$("examForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!examData?.can_edit)return;
+ const questions=[...$("questions").children].map(card=>({
+  id:card.dataset.id?Number(card.dataset.id):null,
+  question_text:card.querySelector(".question").value.trim(),
+  option_a:card.querySelector(".option-A").value.trim(),
+  option_b:card.querySelector(".option-B").value.trim(),
+  option_c:card.querySelector(".option-C").value.trim(),
+  option_d:card.querySelector(".option-D").value.trim(),
+  correct_option:card.querySelector(".correct").value
+ }));
+ if(questions.some(q=>!q.question_text||!q.option_a||!q.option_b||!q.option_c||!q.option_d)){showMessage("Please fill every question and option.","error");return;}
+ try{
+  const updated=await request(`/examinations/${examId}`,{method:"PUT",body:JSON.stringify({title:$("title").value.trim(),description:$("description").value.trim(),duration_minutes:Number($("duration").value),questions})});
+  examData=updated;$("pageTitle").textContent=updated.title;showMessage("Examination changes saved successfully.","success");
+ }catch(err){showMessage(err.message,"error");}
+});
+load();
+</script>
+</body></html>

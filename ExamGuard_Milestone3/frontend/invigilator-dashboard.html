@@ -1,0 +1,975 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invigilator Dashboard | ExamGuard</title>
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+:root {
+    --ink: #173d40;
+    --teal: #1d7775;
+    --paper: #f7f8f4;
+    --muted: #71827d;
+    --line: #e3eae5;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', 'Segoe UI', Arial, sans-serif;
+}
+
+.topbar {
+    background: #103b42;
+    color: white;
+    padding: 17px max(5vw, 24px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 70px;
+}
+
+.brand-logo {
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.topbar button {
+    background: #24545a;
+    color: white;
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 17px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.staff-wrap {
+    max-width: 1100px;
+    margin: 38px auto;
+    padding: 0 24px;
+}
+
+.welcome {
+    margin-bottom: 32px;
+}
+
+.eyebrow {
+    color: var(--teal);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+}
+
+h1 {
+    font-size: 30px;
+    margin: 0 0 8px;
+}
+
+h2 {
+    font-size: 19px;
+    margin: 0 0 8px;
+}
+
+.muted {
+    color: var(--muted);
+    line-height: 1.6;
+    font-size: 13px;
+}
+
+/* Dashboard sections */
+
+.staff-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 25px;
+    margin: 20px 0;
+    box-shadow: 0 8px 24px rgba(16,59,66,.045);
+}
+
+/* Create examination clickable section */
+
+.create-exam-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    cursor: pointer;
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+
+.create-exam-card:hover {
+    transform: translateY(-3px);
+    border-color: #8ed6c5;
+    box-shadow: 0 12px 28px rgba(16,59,66,.09);
+}
+
+.create-icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #e5f3ef;
+    color: var(--teal);
+    font-size: 25px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.create-content {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+}
+
+.create-arrow {
+    font-size: 25px;
+    color: var(--teal);
+}
+
+/* Placeholder sections */
+
+.placeholder-card {
+    min-height: 130px;
+}
+
+.placeholder-label {
+    display: inline-block;
+    background: #f0f4f1;
+    color: #71827d;
+    border-radius: 20px;
+    padding: 6px 11px;
+    font-size: 10px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+/* Published examinations */
+
+.exam-row {
+    padding: 17px 0;
+    border-bottom: 1px solid #edf1ee;
+    color: #526c66;
+    line-height: 1.7;
+}
+
+.exam-row:last-child {
+    border-bottom: 0;
+}
+
+.exam-row b {
+    color: var(--ink);
+    font-size: 14px;
+}
+.exam-row { cursor:pointer; }
+.exam-row:hover { background:#f7fbf9; }
+.exam-actions { display:flex;gap:8px;flex-wrap:wrap;margin-top:9px; }
+.exam-actions button { border:0;border-radius:6px;padding:7px 10px;background:#e5f2ef;color:#17675c;font-weight:700;cursor:pointer; }
+.session-row { border:1px solid #e3eae5;border-radius:10px;padding:14px;margin:10px 0; }
+.session-events { color:#71827d;font-size:12px;line-height:1.6;margin-top:8px; }
+
+
+.exam-meta {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Responsive */
+
+@media(max-width:700px) {
+    .staff-wrap {
+        padding: 0 15px;
+        margin: 25px auto;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    .staff-card {
+        padding: 19px;
+    }
+
+    .create-exam-card {
+        align-items: flex-start;
+    }
+}
+
+.ai-integrity-report { margin:12px 0; padding:14px 16px; border:1px solid #dce8e2; border-radius:10px; background:#f8fbf9; }
+.ai-integrity-report .report-top { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.ai-integrity-report .risk-pill { padding:4px 9px; border-radius:20px; font-size:11px; font-weight:800; }
+.ai-integrity-report .report-score { margin-left:auto; font-size:20px; font-weight:800; }
+.ai-integrity-report p { font-size:13px; line-height:1.5; color:#385653; }
+.ai-integrity-report summary { cursor:pointer; color:#1d7775; font-weight:700; font-size:12px; }
+
+
+.analytics-dashboard-section{margin:24px 0;padding:22px;background:#fff;border:1px solid #e1e9e6;border-radius:14px;box-shadow:0 4px 18px rgba(20,55,50,.05)}
+.analytics-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.analytics-heading h2{margin:0 0 5px;color:#173d40}
+.analytics-heading button{background:#1d7775;color:#fff;border:0;border-radius:7px;padding:9px 14px;font-weight:700;cursor:pointer}
+.analytics-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}
+.analytics-kpi{padding:13px;border:1px solid #e2ebe7;border-radius:9px;background:#fbfdfc;display:flex;flex-direction:column;gap:6px}
+.analytics-kpi span{font-size:12px;color:#60736d}.analytics-kpi strong{font-size:21px;color:#173d40}
+.analytics-chart-grid,.analytics-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;align-items:start}
+.analytics-chart{min-width:0;padding:12px 14px 10px;border:1px solid #e2ebe7;border-radius:10px;background:#fff;align-self:start}
+.analytics-chart h3{font-size:14px;margin:0 0 6px;color:#173d40}
+.analytics-chart h3{margin:0 0 10px;font-size:15px;color:#173d40}
+.analytics-chart img{display:none!important}
+.interactive-plot{width:100%;height:250px;min-height:0;position:relative;display:block;overflow:hidden}
+.chart-svg-wrap{width:100%;height:250px}
+.chart-svg-wrap svg{display:block;width:100%;height:100%}
+.chart-loading{font-size:12px;color:#71827d;padding:5px 0}
+.chart-data-error{height:100%;min-height:180px;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;color:#9c322a;background:#fff8f7;border:1px dashed #e7b7b2;border-radius:8px;font-size:12px}
+.interactive-plot canvas{display:block;width:100%;height:250px;cursor:crosshair}
+.section-refresh-btn{border:1px solid #cfe2dc;background:#eff8f4;color:#17675c;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.section-refresh-btn:hover{background:#dff1e9}
+.load-error{padding:14px;border:1px solid #f1d4d1;background:#fff8f7;border-radius:10px;color:#9c322a}
+.analytics-status{padding:10px 12px;border-radius:8px;margin:12px 0;font-size:13px}
+.analytics-note{font-size:12px;line-height:1.5}
+.analytics-table{width:100%;border-collapse:collapse;font-size:12px}
+.analytics-table th,.analytics-table td{padding:8px;border-bottom:1px solid #edf1ef;text-align:left}
+.analytics-table th{color:#42615a}
+.risk-badge{display:inline-block;border-radius:15px;padding:3px 8px;font-weight:700}
+.risk-low{background:#e8f7ee;color:#187443}.risk-medium{background:#fff6df;color:#9a6700}.risk-high{background:#fdecec;color:#b42318}
+
+
+.invigilator-nav{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #e1eae5;box-shadow:0 4px 15px rgba(16,59,66,.04)}
+.invigilator-nav-inner{max-width:1100px;margin:auto;padding:0 24px;display:flex;gap:6px;overflow-x:auto}
+.inv-nav-link{white-space:nowrap;border:0;background:transparent;padding:16px 15px;color:#60736d;font-weight:700;font-size:13px;cursor:pointer;border-bottom:3px solid transparent}
+.inv-nav-link:hover{color:#1d7775;background:#f5faf7}
+.inv-nav-link.active{color:#17675c;border-bottom-color:#1d7775}
+.inv-page[hidden]{display:none!important}
+.inv-page{animation:invFade .18s ease}
+@keyframes invFade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+.alert-review-card{background:#fff;border:1px solid #e3eae5;border-left:5px solid #a8b8b1;border-radius:12px;padding:16px 18px;margin:11px 0;box-shadow:0 4px 14px rgba(16,59,66,.035)}
+.alert-review-card.sev-high{border-left-color:#c7463d;background:#fffafa}
+.alert-review-card.sev-medium{border-left-color:#d99a22;background:#fffdf7}
+.alert-review-card.sev-low{border-left-color:#438bb4;background:#fbfdff}
+.alert-card-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#71827d;font-size:12px}
+.alert-card-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#173d40}
+.alert-severity-pill{border-radius:20px;padding:4px 9px;font-size:10px;font-weight:900;letter-spacing:.6px}
+.interactive-plot{width:100%;height:250px;min-height:0}
+.chart-loading{font-size:12px;color:#71827d;padding:8px 0}
+.candidate-history-group{border:1px solid #e2ebe6;border-radius:11px;margin:12px 0;padding:14px;background:#fbfdfb}
+.candidate-history-trigger,.attempt-open-btn{border:0;border-radius:8px;background:#e5f2ef;color:#17675c;padding:9px 12px;font-weight:700;cursor:pointer}
+.candidate-attempt-list{margin:12px 0 0 14px;padding-left:14px;border-left:2px solid #d8e9e1}
+.attempt-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.95fr);gap:14px;margin-top:12px}
+.attempt-detail-panel{border:1px solid #e3eae5;border-radius:10px;padding:13px;background:#fff;min-width:0}
+.face-evidence-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.face-evidence-item img{width:100%;border-radius:8px;border:1px solid #e3eae5;display:block}
+@media(max-width:1050px){.analytics-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.analytics-chart-grid,.analytics-summary-grid{grid-template-columns:1fr}.invigilator-nav-inner{padding:0 10px}.inv-nav-link{padding:13px 10px;font-size:12px}.attempt-detail-grid{grid-template-columns:1fr}}
+
+
+/* Milestone 3 presentation layout: readable charts and tables at demo sizes. */
+#analyticsDashboardSection .analytics-dashboard-section,
+#analyticsDashboardSection .analytics-chart-grid,
+#analyticsDashboardSection .analytics-summary-grid { min-width:0; }
+#analyticsDashboardSection .analytics-chart-grid {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:18px !important;
+  align-items:stretch !important;
+}
+#analyticsDashboardSection .analytics-summary-grid {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:18px !important;
+  align-items:start !important;
+}
+#analyticsDashboardSection .analytics-chart {
+  width:100% !important;
+  min-width:0 !important;
+  padding:15px 16px 12px !important;
+  overflow:hidden !important;
+  align-self:stretch !important;
+}
+#analyticsDashboardSection .analytics-chart h3 {
+  font-size:15px !important;
+  line-height:1.35 !important;
+  margin:0 0 8px !important;
+  white-space:normal !important;
+}
+#analyticsDashboardSection .interactive-plot {
+  width:100% !important;
+  height:340px !important;
+  min-height:340px !important;
+  overflow:visible !important;
+}
+#analyticsDashboardSection .chart-svg-wrap {width:100%;height:340px}
+#analyticsDashboardSection .chart-svg-wrap svg {width:100%;height:100%}
+#analyticsDashboardSection .analytics-chart table {
+  width:100% !important;
+  table-layout:auto !important;
+  border-collapse:collapse;
+}
+#analyticsDashboardSection .analytics-chart th,
+#analyticsDashboardSection .analytics-chart td {
+  padding:9px 8px !important;
+  font-size:12px !important;
+  line-height:1.4 !important;
+  white-space:normal !important;
+  overflow-wrap:anywhere;
+}
+#analyticsDashboardSection .analytics-chart .js-plotly-plot,
+#analyticsDashboardSection .analytics-chart .plot-container,
+#analyticsDashboardSection .analytics-chart .svg-container {
+  width:100% !important;
+}
+@media(max-width:900px) {
+  #analyticsDashboardSection .analytics-chart-grid,
+  #analyticsDashboardSection .analytics-summary-grid {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  #analyticsDashboardSection .interactive-plot {
+    height:320px !important;
+    min-height:320px !important;
+  }
+}
+@media(max-width:520px) {
+  #analyticsDashboardSection .analytics-chart {padding:12px 10px !important}
+  #analyticsDashboardSection .interactive-plot {height:290px !important;min-height:290px !important}
+}
+
+</style>
+    <script src="js/config.js"></script>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="brand-logo">
+        ExamGuard <span style="color:#8ed6c5">· Invigilator</span>
+    </div>
+
+    <button id="logout" type="button">Log out</button>
+</header>
+
+<nav class="invigilator-nav" aria-label="Invigilator sections">
+    <div class="invigilator-nav-inner">
+        <button type="button" class="inv-nav-link active" data-page="home">Home</button>
+        <button type="button" class="inv-nav-link" data-page="alerts">Suspicious Activity Review</button>
+        <button type="button" class="inv-nav-link" data-page="exams">Published Examinations</button>
+        <button type="button" class="inv-nav-link" data-page="analytics">Data Science Analytics</button>
+    </div>
+</nav>
+
+<main class="staff-wrap">
+
+    <section class="welcome" id="invWelcome">
+        <p class="eyebrow">INVIGILATOR PORTAL</p>
+
+        <h1>Examination Management</h1>
+
+        <p class="muted">
+            Create, publish and manage examinations for candidates.
+        </p>
+    </section>
+
+    <!-- Create Examination -->
+
+    <section
+        class="staff-card create-exam-card" id="invCreateExam"
+        role="link"
+        tabindex="0"
+        aria-label="Open examination creator"
+    >
+
+        <div class="create-content">
+
+            <div class="create-icon">+</div>
+
+            <div>
+                <h2>Create an Examination</h2>
+
+                <p class="muted">
+                    Create a new examination, add MCQ questions
+                    and publish it for candidates.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="create-arrow">→</div>
+
+    </section>
+
+    <!-- Live Session Monitoring -->
+
+    <section class="staff-card" id="invMonitoring">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <div>
+                <h2>Ongoing Examination Monitoring</h2>
+                <p class="muted">Active candidate sessions and their latest monitoring events.</p>
+            </div>
+            <button id="refreshMonitoring" type="button" style="background:#1d7775;color:white;border:0;border-radius:7px;padding:8px 14px;font-weight:700;cursor:pointer;">Refresh</button>
+        </div>
+        <div id="liveMonitoringStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 18px;">
+            <div class="session-row"><strong>Active sessions</strong><div id="liveActiveCount">—</div></div>
+            <div class="session-row"><strong>Tab switches</strong><div id="liveTabSwitchCount">—</div></div>
+            <div class="session-row"><strong>Face-absent samples</strong><div id="liveFaceAbsentCount">—</div></div>
+            <div class="session-row"><strong>Suspicious alerts</strong><div id="liveAlertCount">—</div></div>
+        </div>
+        <p class="muted" style="margin-top:-8px;">Live values refresh automatically every 5 seconds.</p>
+        <div id="monitoringContainer"><p class="muted">Loading active sessions…</p></div>
+    </section>
+
+    <!-- Suspicious Activity Review -->
+
+    <section class="staff-card" id="invAlertsPage">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <div>
+                <h2 style="margin:0 0 4px;">Suspicious Activity Review</h2>
+                <p class="muted" style="margin:0;">Flagged examination events detected by the rule-based monitoring engine.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="filterSeverity" style="border:1px solid #d5e1de;border-radius:7px;padding:7px 10px;font-size:13px;background:white;color:#173d40;">
+                    <option value="">All Severities</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+                <button id="refreshAlerts" type="button" style="background:#1d7775;color:white;border:0;border-radius:7px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px;">Refresh</button>
+            </div>
+        </div>
+
+        <div id="alertsContainer">
+            <p class="muted">Loading suspicious activity alerts…</p>
+        </div>
+
+    </section>
+
+    <!-- Published Examinations -->
+
+    <section class="staff-card" id="invExamsPage">
+
+        <h2>Published Examinations</h2>
+
+        <p class="muted">
+            Examinations created by invigilators and administrators.
+        </p>
+
+        <div style="display:flex;justify-content:flex-end;margin:8px 0 12px">
+            <button type="button" id="refreshExams" class="section-refresh-btn">Refresh examinations</button>
+        </div>
+        <div id="exams" aria-live="polite"><p class="muted">Loading examinations...</p></div>
+
+    </section>
+
+
+<section class="analytics-dashboard-section" id="analyticsDashboardSection">
+  <div class="analytics-heading">
+    <div>
+      <h2>Data Science Analytics</h2>
+      <p class="muted">Integrity score distribution, monitoring-event patterns, session clusters and examination cohort risk.</p>
+    </div>
+    <button id="refreshAnalyticsBtn" type="button">Refresh Analytics</button>
+  </div>
+  <div id="analyticsStatus" class="analytics-status" style="display:none;"></div>
+  <div class="analytics-kpis">
+    <div class="analytics-kpi"><span>Average Integrity</span><strong id="kpiAvgIntegrity">—</strong></div>
+    <div class="analytics-kpi"><span>Examinations</span><strong id="kpiTotalExams">—</strong></div>
+    <div class="analytics-kpi"><span>Sessions</span><strong id="kpiTotalSessions">—</strong></div>
+    <div class="analytics-kpi"><span>Suspicious Alerts</span><strong id="kpiTotalSuspicious">—</strong></div>
+    <div class="analytics-kpi"><span>Session Events</span><strong id="kpiTotalEvents">—</strong></div>
+  </div>
+  <p id="analyticsScopeNote" class="muted"></p>
+  <p id="analyticsFormulaNote" class="muted analytics-note"></p>
+  <div class="analytics-chart-grid">
+    <article class="analytics-chart"><h3>Integrity Score Distribution</h3><p class="analytics-note muted">Shows how integrity scores are distributed across examination sessions..</p><div id="chartIntegrityLoading" class="chart-loading">Loading interactive chart data…</div><div id="chartIntegrityPlot" class="interactive-plot" role="img" aria-label="Interactive integrity score distribution"></div><img id="chartIntegrityImg" hidden alt=""></article>
+    <article class="analytics-chart"><h3>Event Frequency Heatmap</h3><p class="analytics-note muted">Compares how frequently monitoring events occur across sessions.</p><div id="chartHeatmapLoading" class="chart-loading">Loading interactive chart data…</div><div id="chartHeatmapPlot" class="interactive-plot" role="img" aria-label="Interactive event frequency heatmap"></div><img id="chartHeatmapImg" hidden alt=""></article>
+    <article class="analytics-chart"><h3>K-Means Session Clustering</h3><p class="analytics-note muted">Groups sessions with similar monitoring behaviour.</p><div id="chartClusterLoading" class="chart-loading">Loading interactive chart data…</div><div id="chartClusterPlot" class="interactive-plot" role="img" aria-label="Interactive K-Means session clustering"></div><img id="chartClusterImg" hidden alt=""></article>
+    <article class="analytics-chart"><h3>Cohort Risk Profiling</h3><p class="analytics-note muted">Compares average integrity and alert levels across examinations.</p><div id="chartCohortLoading" class="chart-loading">Loading interactive chart data…</div><div id="chartCohortPlot" class="interactive-plot" role="img" aria-label="Interactive cohort risk profile"></div><img id="chartCohortImg" hidden alt=""></article>
+  </div>
+  <div class="analytics-summary-grid">
+    <article class="analytics-chart"><h3>Cluster Summary</h3><div id="clusterSummaryBody"></div></article>
+    <article class="analytics-chart"><h3>Cohort Summary</h3><div id="cohortSummaryBody"></div></article>
+  </div>
+</section>
+
+</main>
+
+<script>
+const API = (window.EXAMGUARD_API_BASE || "http://127.0.0.1:8000");
+
+const token = localStorage.getItem("examguard_access_token");
+
+const headers = {
+    "Authorization": "Bearer " + token,
+    "Content-Type": "application/json"
+};
+
+const $ = id => document.getElementById(id);
+let monitoringRefreshInProgress = false;
+
+function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[char]));
+}
+
+async function request(path) {
+
+    const response = await fetch(API + path, {
+        headers
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.detail || "Request failed");
+    }
+
+    return data;
+}
+
+// ── Suspicious Activity Alerts ──────────────────────────────────────────────
+
+const SEVERITY_STYLES = {
+    high:   { bg: '#fff0f0', border: '#f5c6c6', badge: '#c0392b', label: 'HIGH' },
+    medium: { bg: '#fffbf0', border: '#f5e4b0', badge: '#d68910', label: 'MEDIUM' },
+    low:    { bg: '#f0f8ff', border: '#b8d8f0', badge: '#1a6fa8', label: 'LOW' }
+};
+
+function formatAlertCard(ev) {
+    const severity = String(ev.severity || "low").toLowerCase();
+    const labels = {high:"HIGH",medium:"MEDIUM",low:"LOW"};
+    const detectedAt = ev.detected_at
+        ? new Date(ev.detected_at.endsWith("Z") ? ev.detected_at : ev.detected_at + "Z").toLocaleString()
+        : "—";
+    const student = ev.student_name
+        ? `${safe(ev.student_name)} <span class="exam-meta">${safe(ev.student_email || "")}</span>`
+        : `Candidate #${ev.student_id ?? "—"}`;
+    const observed = ev.observed_value != null ? `${ev.observed_value} ${safe(ev.metric_unit || "")}` : "—";
+    const threshold = ev.threshold_value != null ? `${ev.threshold_value} ${safe(ev.metric_unit || "")}` : "—";
+    return `
+      <article class="alert-review-card sev-${severity}">
+        <div class="alert-card-meta">
+          <div class="alert-card-title">
+            <span class="alert-severity-pill" style="background:${severity==="high"?"#fde9e7":severity==="medium"?"#fff1d6":"#e8f3fb"};color:${severity==="high"?"#a72e27":severity==="medium"?"#875500":"#17618b"}">${labels[severity]||"LOW"}</span>
+            <strong>${safe(ev.rule_code || ev.event_type || "UNKNOWN")}</strong>
+          </div>
+          <time>${detectedAt}</time>
+        </div>
+        <div style="margin-top:11px;font-size:13px;line-height:1.65;color:#385653">
+          <div><b>Candidate:</b> ${student}</div>
+          <div><b>Session:</b> ${ev.session_id ?? "—"} &nbsp; · &nbsp; <b>Examination:</b> ${safe(ev.exam_title || ("#" + (ev.examination_id ?? "—")))}</div>
+          <div><b>Observed:</b> ${observed} &nbsp; · &nbsp; <b>Threshold:</b> ${threshold}</div>
+          ${ev.explanation ? `<p style="margin:7px 0 0;color:#647a73">${safe(ev.explanation)}</p>` : ""}
+        </div>
+      </article>`;
+}
+
+async function loadAlerts() {
+    const container = $('alertsContainer');
+    const severity  = $('filterSeverity').value;
+    if (!container.innerHTML.trim()) {
+        container.innerHTML = '<p class="muted">Loading suspicious activity alerts…</p>';
+    }
+    try {
+        const qs  = severity ? `?severity=${encodeURIComponent(severity)}` : '';
+        const data = await request('/detection/events' + qs);
+        const events = Array.isArray(data) ? data : (data.events || []);
+        if (!events.length) {
+            const emptyHTML = '<p class="muted">No suspicious activity alerts found for the selected filter.</p>';
+            if (container.innerHTML !== emptyHTML) container.innerHTML = emptyHTML;
+            return;
+        }
+        const nextHTML = events.map(formatAlertCard).join('');
+        if (container.innerHTML !== nextHTML) container.innerHTML = nextHTML;
+    } catch (err) {
+        container.innerHTML = `<p style="color:#c0392b;font-size:13px;">Failed to load alerts: ${safe(err.message)}</p>`;
+    }
+}
+
+$('filterSeverity')?.addEventListener('change', loadAlerts);
+$('refreshAlerts')?.addEventListener('click', loadAlerts);
+$('refreshMonitoring')?.addEventListener('click', loadMonitoring);
+
+// Open separate examination creation page.
+
+function openCreator() {
+    location.href = "create-exam.html";
+}
+
+$("invCreateExam").addEventListener("click", openCreator);
+
+$("invCreateExam").addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openCreator();
+    }
+});
+
+// Load active candidate sessions for the monitoring panel.
+async function loadMonitoring() {
+    if (monitoringRefreshInProgress) return;
+    monitoringRefreshInProgress = true;
+    const container = $("monitoringContainer");
+    try {
+        const sessions = await request("/sessions/monitoring");
+        $("liveActiveCount").textContent = sessions.length;
+        $("liveTabSwitchCount").textContent = sessions.reduce((sum, item) => sum + (item.tab_switch_count || 0), 0);
+        $("liveFaceAbsentCount").textContent = sessions.reduce((sum, item) => sum + (item.face_absent_count || 0), 0);
+        $("liveAlertCount").textContent = sessions.reduce((sum, item) => sum + (item.alerts_count || 0), 0);
+        if (!sessions.length) {
+            const emptyHTML = '<p class="muted">There are no ongoing candidate sessions right now.</p>';
+            if (container.innerHTML !== emptyHTML) container.innerHTML = emptyHTML;
+            return;
+        }
+        const nextHTML = sessions.map(session => {
+            const events = (session.latest_events || []).slice(0, 4).map(event =>
+                `${safe(event.event_type)} · ${new Date(event.occurred_at.endsWith("Z") ? event.occurred_at : event.occurred_at + "Z").toLocaleString()}`
+            ).join("<br>");
+            const severity = session.highest_severity
+                ? ` · ${safe(session.highest_severity.toUpperCase())} alert`
+                : "";
+            return `<div class="session-row">
+                <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                    <strong>${safe(session.candidate_name)}</strong>
+                    <span class="exam-meta">${safe(session.status.toUpperCase())}${severity}</span>
+                </div>
+                <div class="exam-meta">${safe(session.exam_title)} · Session #${session.session_id}</div>
+                <div class="exam-meta" style="margin-top:5px;">Tab switches: ${session.tab_switch_count || 0} · Focus losses: ${session.focus_loss_count || 0} · Fullscreen exits: ${session.fullscreen_exit_count || 0} · Face-absent samples: ${session.face_absent_count || 0}</div>
+                <div class="session-events">${events || "No monitoring events recorded yet."}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
+    <button type="button"
+        style="background:#e5f2ef;color:#17675c;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;"
+        onclick="viewSessionEvents(${Number(session.session_id)})">
+        View session events
+    </button>
+
+    <button type="button"
+        style="background:#e5f2ef;color:#17675c;border:0;border-radius:6px;padding:7px 10px;font-weight:700;cursor:pointer;"
+        onclick="viewFaceAbsenceIntervals(${Number(session.session_id)})">
+        View face absence intervals
+    </button>
+</div>
+            </div>`;
+        }).join("");
+        if (container.innerHTML !== nextHTML) container.innerHTML = nextHTML;
+    } catch (error) {
+        if (container.textContent !== error.message) container.textContent = error.message;
+    } finally {
+        monitoringRefreshInProgress = false;
+    }
+}
+
+async function viewSessionEvents(sessionId) {
+    try {
+        const events = await request(`/sessions/${sessionId}/events`);
+        const lines = events.map(event =>
+            `${new Date(event.occurred_at.endsWith("Z") ? event.occurred_at : event.occurred_at + "Z").toLocaleString()} — ${event.event_type}: ${event.description || ""}`
+        );
+        alert(lines.length ? lines.join("\\n") : "No events recorded for this session.");
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function viewFaceAbsenceIntervals(sessionId) {
+    try {
+        const intervals = await request(
+            `/sessions/${sessionId}/face-intervals`
+        );
+
+        if (!intervals.length) {
+            alert("No face absence intervals recorded for this session.");
+            return;
+        }
+
+        const lines = intervals.map((interval, index) => {
+            const start = new Date(
+                interval.start_at.endsWith("Z")
+                    ? interval.start_at
+                    : interval.start_at + "Z"
+            ).toLocaleString();
+
+            const end = interval.end_at
+                ? new Date(
+                    interval.end_at.endsWith("Z")
+                        ? interval.end_at
+                        : interval.end_at + "Z"
+                ).toLocaleString()
+                : "Still open";
+
+            const duration = interval.duration_seconds != null
+                ? `${interval.duration_seconds} seconds`
+                : "Not yet calculated";
+
+            return `${index + 1}. Start: ${start}
+End: ${end}
+Duration: ${duration}
+Closed by: ${interval.closed_by}`;
+        });
+
+        alert("FACE ABSENCE INTERVALS\n\n" + lines.join("\n\n"));
+
+    } catch (error) {
+        alert("Unable to load face absence intervals: " + error.message);
+    }
+}
+
+// Load published examinations.
+
+async function loadExaminations() {
+    const container = $("exams");
+    if (!container) return;
+    if (!container.dataset.loaded) container.innerHTML = '<p class="muted">Loading examinations...</p>';
+    try {
+        const response = await request("/examinations");
+        const exams = Array.isArray(response) ? response : (response.examinations || []);
+        if (!exams.length) {
+            container.innerHTML = '<p class="muted">No published examinations are available for your account yet.</p>';
+            container.dataset.loaded = "true";
+            return;
+        }
+        const currentOpen = new Set(Array.from(container.querySelectorAll(".exam-history-panel:not([hidden])")).map(el => el.id));
+        const html = exams.map(exam => `
+            <div class="exam-row">
+                <b>${safe(exam.title)}</b><br>
+                <span class="exam-meta">${exam.questions?.length ?? 0} questions · ${exam.duration_minutes} minutes · ${exam.total_marks} marks</span>
+                <div class="exam-actions">
+                    <button type="button" onclick="openExamManager(${Number(exam.id)})">Review / Edit Questions</button>
+                    <button type="button" onclick="viewExamCandidateHistory(${Number(exam.id)})">View Candidates &amp; History</button>
+                </div>
+                <div id="exam-history-${Number(exam.id)}" class="exam-history-panel" hidden></div>
+            </div>`).join("");
+        if (container.dataset.examMarkup !== html) {
+            container.innerHTML = html;
+            container.dataset.examMarkup = html;
+        }
+        currentOpen.forEach(id => { const panel = document.getElementById(id); if (panel) panel.hidden = false; });
+        container.dataset.loaded = "true";
+        container.dataset.lastLoaded = String(Date.now());
+    } catch (error) {
+        container.innerHTML = `<div class="load-error"><p>Unable to load published examinations: ${safe(error.message)}</p><button type="button" class="section-refresh-btn" onclick="loadExaminations()">Try again</button></div>`;
+    }
+}
+
+
+async function renderAIIntegrityReport(session) {
+    if (String(session.status).toLowerCase() !== "submitted") {
+        return `<div class="ai-integrity-report"><b>AI Integrity Report</b><p class="muted">Automatically generated after the candidate submits the examination.</p></div>`;
+    }
+    try {
+        const report = await request(`/reports/sessions/${Number(session.session_id)}?generate_if_missing=true`);
+        const risk = String(report.risk_label || "Medium").replace(/\s*Risk$/i, "");
+        const colors = {
+            Low: ["#e8f7ee", "#187443"],
+            Medium: ["#fff6df", "#9a6700"],
+            High: ["#fdecec", "#b42318"]
+        };
+        const [bg, fg] = colors[risk] || colors.Medium;
+        const evidence = (report.evidence_points || []).map(item => `<li>${safe(item)}</li>`).join("");
+        return `<div class="ai-integrity-report">
+            <div class="report-top">
+                <b>AI Integrity Report</b>
+                <span class="risk-pill" style="background:${bg};color:${fg}">${safe(risk)} Risk</span>
+                <span class="report-score" style="color:${fg}">${Number(report.integrity_score).toFixed(0)}/100</span>
+            </div>
+            <p>${safe(report.summary)}</p>
+            <details>
+                <summary>View supporting evidence and recommendation</summary>
+                <ul>${evidence || "<li>No additional evidence points.</li>"}</ul>
+                <p><b>Recommendation:</b> ${safe(report.recommendation || "Review the recorded examination evidence.")}</p>
+                <p class="exam-meta">${safe(report.disclaimer || "Indicators for human review, not proof of misconduct.")}</p>
+            </details>
+            <div class="exam-meta">Scoring source: ${safe(report.score_source)} · Generation: ${safe(report.generation_method)}</div>
+        </div>`;
+    } catch (error) {
+        return `<div class="ai-integrity-report"><b>AI Integrity Report</b><p class="muted">Report is being prepared. It will appear here automatically. ${safe(error.message)}</p></div>`;
+    }
+}
+
+async function viewExamCandidateHistory(examId, refreshOnly = false) {
+    const panel = $(`exam-history-${examId}`);
+    if (!panel || panel.dataset.refreshing === "true") return;
+    if (!panel.hidden && !refreshOnly) { panel.hidden = true; return; }
+    panel.hidden = false;
+    panel.dataset.refreshing = "true";
+    try {
+        const data = await request(`/sessions/examinations/${examId}/history`);
+        if (!data.sessions.length) {
+            panel.innerHTML = '<p class="muted">No candidates have started this examination yet.</p>';
+            return;
+        }
+        const groups = new Map();
+        data.sessions.forEach(session => {
+            const key = session.candidate_email || session.candidate_name || "Unknown candidate";
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(session);
+        });
+        const candidateHTML = await Promise.all(Array.from(groups.entries()).map(async ([key, sessions], candidateIndex) => {
+            const first = sessions[0];
+            const attemptHTML = await Promise.all(sessions.map(async (session, index) => {
+                const started = session.started_at ? new Date(session.started_at.endsWith("Z") ? session.started_at : session.started_at + "Z").toLocaleString() : "—";
+                const submitted = session.submitted_at ? new Date(session.submitted_at.endsWith("Z") ? session.submitted_at : session.submitted_at + "Z").toLocaleString() : "Not submitted";
+                const eventLines = (session.events || []).map(event => {
+                    const when = new Date(event.occurred_at.endsWith("Z") ? event.occurred_at : event.occurred_at + "Z").toLocaleString();
+                    return `<div class="exam-meta">${safe(when)} — <b>${safe(event.event_type)}</b>: ${safe(event.description || "")}</div>`;
+                }).join("");
+                const alertLines = (session.alerts || []).map(alert => {
+                    const when = new Date(alert.detected_at.endsWith("Z") ? alert.detected_at : alert.detected_at + "Z").toLocaleString();
+                    return `<div class="exam-meta">${safe(alert.severity.toUpperCase())} · ${safe(alert.rule_code)} · ${safe(when)} — ${safe(alert.explanation)}</div>`;
+                }).join("");
+                const reportHTML = await renderAIIntegrityReport(session);
+                let evidenceHTML = '<p class="muted">No face-absence frame captures recorded for this attempt.</p>';
+                try {
+                    const evidence = await request(`/sessions/${Number(session.session_id)}/face-evidence`);
+                    if (evidence.length) {
+                        evidenceHTML = `<div class="face-evidence-grid">${evidence.map(item => `
+                          <div class="face-evidence-item">
+                            <img src="${item.data_url}" alt="Captured webcam frame where face was not detected">
+                            <span class="exam-meta">${safe(item.captured_at || "Face absent")}</span>
+                          </div>`).join("")}</div>`;
+                    }
+                } catch (_) { evidenceHTML = '<p class="muted">Face evidence is unavailable for this attempt.</p>'; }
+                return `
+                  <details class="attempt-detail-panel" data-detail-key="attempt-${Number(session.session_id)}" style="margin:10px 0">
+                    <summary style="cursor:pointer;font-weight:800;color:#173d40;padding:4px 0">
+                      Attempt ${sessions.length-index} · ${safe(session.status.toUpperCase())} · ${safe(submitted)}
+                    </summary>
+                    <div class="attempt-detail-grid">
+                      <section class="attempt-detail-panel">
+                        <h4>Attempt Details</h4>
+                        <p class="exam-meta">Session #${session.session_id} · Started: ${safe(started)}</p>
+                        <p class="exam-meta">Submitted: ${safe(submitted)}</p>
+                        <p class="exam-meta">Answers saved: ${session.answers_saved} · Tab switches: ${session.event_counts.TAB_SWITCH || 0} · Face-absent samples: ${session.event_counts.FACE_ABSENT || 0} · Alerts: ${(session.alerts || []).length}</p>
+                        ${session.submission_reason ? `<p class="exam-meta"><b>Submission reason:</b> ${safe(session.submission_reason)}</p>` : ""}
+                        <details data-detail-key="events-${Number(session.session_id)}" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">View timestamps & event timeline</summary><div style="margin-top:9px">${eventLines || '<p class="muted">No events recorded.</p>'}${alertLines}</div></details>
+                      </section>
+                      <section class="attempt-detail-panel">${reportHTML}</section>
+                    </div>
+                    <section class="attempt-detail-panel" style="margin-top:12px">
+                      <h4>Face Absence Frame Captures</h4>
+                      ${evidenceHTML}
+                    </section>
+                  </details>`;
+            }));
+            return `
+              <article class="candidate-history-group">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                  <div><strong>${safe(first.candidate_name)}</strong><div class="exam-meta">${safe(first.candidate_email || "")}</div></div>
+                  <span class="exam-history-count">${sessions.length} ${sessions.length===1?"attempt":"attempts"}</span>
+                </div>
+                <div class="candidate-attempt-list">${attemptHTML.join("")}</div>
+              </article>`;
+        }));
+        const nextHTML = candidateHTML.join("");
+        const openDetails = new Set(
+            Array.from(panel.querySelectorAll("details[open][data-detail-key]"))
+                .map(item => item.dataset.detailKey)
+        );
+        if (panel.dataset.lastHistoryHTML !== nextHTML) {
+            panel.innerHTML = `
+                <div style="display:flex;justify-content:flex-end;margin:4px 0 10px">
+                    <button type="button" class="section-refresh-btn" onclick="viewExamCandidateHistory(${Number(examId)}, true)">Refresh candidate history</button>
+                </div>${nextHTML}`;
+            panel.dataset.lastHistoryHTML = nextHTML;
+            panel.querySelectorAll("details[data-detail-key]").forEach(item => {
+                if (openDetails.has(item.dataset.detailKey)) item.open = true;
+            });
+        }
+        panel.dataset.loaded = "true";
+    } catch (error) {
+        panel.innerHTML = `<p style="color:#b42318">Unable to load history: ${safe(error.message)}</p>`;
+    } finally {
+        panel.dataset.refreshing = "false";
+    }
+}
+
+function refreshOpenCandidateHistories() {
+    document.querySelectorAll('.exam-history-panel:not([hidden])').forEach(panel => {
+        const examId = Number(panel.id.replace('exam-history-', ''));
+        if (examId) viewExamCandidateHistory(examId, true);
+    });
+}
+
+function openExamManager(examId) {
+    location.href = `manage-exam.html?id=${encodeURIComponent(examId)}`;
+}
+
+// Logout.
+
+$("logout").addEventListener("click", () => {
+
+    localStorage.removeItem("examguard_access_token");
+    localStorage.removeItem("examguard_user");
+
+    location.href = "login.html";
+
+});
+
+// Authentication check.
+
+if (!token) {
+
+    location.href = "login.html";
+
+} else {
+
+    loadExaminations();
+    loadAlerts();
+    loadMonitoring();
+    window.setInterval(() => {
+        loadMonitoring();
+        loadAlerts();
+        const examsPage = document.getElementById("inv-page-exams");
+        const openHistory = document.querySelector(".exam-history-panel:not([hidden])");
+        if (examsPage && !examsPage.hidden && !openHistory) loadExaminations();
+        // Candidate attempt history is intentionally not polled: rebuilding
+        // its nested <details> every five seconds collapses what the user opened.
+    }, 5000);
+
+}
+</script>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="js/admin-analytics.js"></script>
+<script>
+(function setupInvigilatorPages(){
+    const main=document.querySelector(".staff-wrap");
+    if(!main)return;
+    const pages={
+        home:["invWelcome","invCreateExam","invMonitoring"],
+        alerts:["invAlertsPage"],
+        exams:["invExamsPage"],
+        analytics:["analyticsDashboardSection"]
+    };
+    Object.entries(pages).forEach(([key,ids])=>{
+        const page=document.createElement("div");page.className="inv-page";page.id="inv-page-"+key;
+        ids.forEach(id=>{const node=document.getElementById(id);if(node)page.appendChild(node);});
+        main.appendChild(page);
+    });
+    function show(key){
+        Object.keys(pages).forEach(k=>{const el=document.getElementById("inv-page-"+k);if(el)el.hidden=k!==key;});
+        document.querySelectorAll(".inv-nav-link").forEach(btn=>btn.classList.toggle("active",btn.dataset.page===key));
+        try{sessionStorage.setItem("examguard_inv_page",key);}catch(_){}
+        // Fetch the selected section on entry; no browser refresh is required.
+        if(key==="home"){loadMonitoring();}
+        if(key==="alerts"){loadAlerts();}
+        if(key==="exams"){loadExaminations();}
+        if(key==="analytics"&&window.loadAnalyticsDashboard)window.loadAnalyticsDashboard();
+    }
+    document.querySelectorAll(".inv-nav-link").forEach(btn=>btn.addEventListener("click",()=>show(btn.dataset.page)));
+    show("home");
+})();
+</script>
+</body>
+</html>
